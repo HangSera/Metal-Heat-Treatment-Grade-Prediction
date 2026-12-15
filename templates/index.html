@@ -1,0 +1,3051 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metal Heat-Treatment & Grade Predictor | Material Classification System</title>
+
+  <!-- Typography: Bold Geometric Sans Serif (Space Grotesk) + Modern Body (Plus Jakarta Sans) + Editorial Serif for Sources (Newsreader) + Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ============================================================
+       DOMINANT METALLIC SILVER / BRUSHED PLATINUM & CHROME SYSTEM
+       No flat 2D borders, no heavy 2D sticker shadows.
+       Tactile brushed-silver surfaces with specular rim lighting.
+       ============================================================ */
+    :root {
+      /* Silver / Platinum / Brushed Metal Spectrum */
+      --silver-50: #f8fafc;
+      --silver-100: #eff2f6;
+      --silver-200: #e2e7ee;
+      --silver-300: #ced5df;
+      --silver-400: #aeb8c6;
+      --silver-500: #8793a3;
+      --silver-600: #5d6878;
+      --titanium-700: #3a4350;
+      --titanium-800: #232933;
+      --titanium-900: #14181f;
+
+      /* Typography */
+      --ink-primary: #171c24;
+      --ink-secondary: #46505e;
+      --ink-muted: #687485;
+
+      /* Milled Metallic Glass Surfaces (No 2D Drop Shadows) */
+      --metal-surface: linear-gradient(
+        148deg,
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(240, 243, 248, 0.78) 46%,
+        rgba(225, 231, 239, 0.84) 100%
+      );
+      --metal-surface-hover: linear-gradient(
+        148deg,
+        rgba(255, 255, 255, 0.96) 0%,
+        rgba(244, 247, 251, 0.88) 52%,
+        rgba(232, 237, 244, 0.92) 100%
+      );
+      --metal-recessed: linear-gradient(
+        165deg,
+        rgba(228, 233, 240, 0.66) 0%,
+        rgba(244, 247, 251, 0.84) 100%
+      );
+
+      /* Subtle Specular Rim & Ambient Light Field (Not 2D Shadows) */
+      --rim-border: rgba(255, 255, 255, 0.92);
+      --rim-outer: rgba(145, 157, 173, 0.34);
+      --ambient-elevation:
+        inset 0 1px 1px rgba(255, 255, 255, 0.96),
+        inset 0 -1px 2px rgba(110, 122, 138, 0.16),
+        0 10px 30px rgba(30, 38, 48, 0.065),
+        0 1px 2px rgba(30, 38, 48, 0.045);
+
+      --ambient-elevation-hover:
+        inset 0 1px 1.5px rgba(255, 255, 255, 1),
+        inset 0 -1px 2px rgba(110, 122, 138, 0.18),
+        0 16px 38px rgba(30, 38, 48, 0.095),
+        0 2px 6px rgba(30, 38, 48, 0.05);
+
+      /* Brushed Dark Titanium Button Sheen */
+      --btn-titanium-bg: linear-gradient(
+        160deg,
+        #4a5464 0%,
+        #28303b 48%,
+        #171c24 100%
+      );
+      --btn-titanium-hover: linear-gradient(
+        160deg,
+        #5a6678 0%,
+        #323b49 50%,
+        #1e242e 100%
+      );
+      --btn-titanium-sheen:
+        inset 0 1px 1px rgba(255, 255, 255, 0.42),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.45),
+        0 8px 20px rgba(20, 24, 31, 0.18);
+
+      /* Brushed Light Silver Button */
+      --btn-silver-bg: linear-gradient(
+        160deg,
+        #ffffff 0%,
+        #ebeef3 52%,
+        #d9e0e8 100%
+      );
+      --btn-silver-sheen:
+        inset 0 1px 1px rgba(255, 255, 255, 0.98),
+        inset 0 -1px 1.5px rgba(124, 136, 152, 0.26),
+        0 4px 12px rgba(35, 43, 54, 0.06);
+
+      /* Shared Subtle Surface (Landasan Teori Sources & Developer Panel) */
+      --source-surface-bg: linear-gradient(
+        145deg,
+        rgba(237, 241, 246, 0.88) 0%,
+        rgba(222, 228, 237, 0.78) 100%
+      );
+      --source-surface-border: rgba(154, 166, 182, 0.42);
+
+      /* Chart-Only Accent Colors (Preserved Clearly for Engineering Readability) */
+      --chart-emerald: #059669;
+      --chart-blue: #2563eb;
+      --chart-orange: #ea580c;
+      --chart-red: #dc2626;
+
+      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* ============================================================
+       LUMINOUS BRUSHED PLATINUM-SILVER STUDIO CANVAS
+       ============================================================ */
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: var(--ink-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.62;
+      background-color: #e4e8ee;
+      background-image:
+        radial-gradient(ellipse 58% 48% at 16% 12%, rgba(255, 255, 255, 0.94) 0%, transparent 66%),
+        radial-gradient(ellipse 52% 46% at 86% 16%, rgba(203, 212, 224, 0.65) 0%, transparent 68%),
+        radial-gradient(ellipse 62% 52% at 50% 88%, rgba(255, 255, 255, 0.76) 0%, transparent 70%),
+        linear-gradient(135deg, #eef1f5 0%, #dce2ea 48%, #e9edf2 76%, #d5dce6 100%);
+      background-attachment: fixed;
+      position: relative;
+    }
+
+    /* Fine Brushed-Metal Micro Sheen Overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        118deg,
+        rgba(255, 255, 255, 0.16) 0px,
+        rgba(255, 255, 255, 0.16) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      opacity: 0.42;
+    }
+
+    /* Ultra-Delicate Silver Precision Grid */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(120, 132, 148, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 132, 148, 0.08) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(circle at 50% 42%, black 14%, transparent 78%);
+    }
+
+    /* ============================================================
+       3D LIQUID CHROME & BRUSHED TITANIUM SCULPTURE BACKGROUND
+       ============================================================ */
+    .bg-chrome-sculpture {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      transition:
+        transform 1s var(--ease-out-expo),
+        opacity 0.9s var(--ease-out-expo),
+        filter 0.9s var(--ease-out-expo);
+      opacity: 0.94;
+    }
+
+    body.workspace-open .bg-chrome-sculpture {
+      opacity: 0.36;
+      filter: blur(2.5px);
+    }
+
+    .chrome-svg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(1340px, 122vw);
+      height: auto;
+      transform: translate(-50%, -50%);
+      animation: chromeFloat 15s ease-in-out infinite alternate;
+    }
+
+    @keyframes chromeFloat {
+      0% { transform: translate(-50%, -50%) translateY(0px) rotate(0deg) scale(1); }
+      100% { transform: translate(-50%, -50%) translateY(-12px) rotate(1.2deg) scale(1.018); }
+    }
+
+    /* ============================================================
+       LAYOUT SHELL & TOP BAR
+       ============================================================ */
+    .page-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 52px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--metal-surface);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      box-shadow: var(--ambient-elevation);
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-mark {
+      width: 33px;
+      height: 33px;
+      border-radius: 10px;
+      background: var(--btn-titanium-bg);
+      display: grid;
+      place-items: center;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.5),
+        0 4px 10px rgba(20, 24, 31, 0.16);
+    }
+
+    .brand-mark-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 6px);
+      gap: 3px;
+    }
+
+    .brand-mark-grid span {
+      width: 6px;
+      height: 6px;
+      border-radius: 1.5px;
+      background: linear-gradient(135deg, #ffffff, #cbd4e0);
+    }
+
+    .brand-mark-grid span:nth-child(2),
+    .brand-mark-grid span:nth-child(3) {
+      background: linear-gradient(135deg, #d7dfe9, #8d99a9);
+    }
+
+    .brand-text-wrap {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .brand-uni {
+      font-size: 0.69rem;
+      font-weight: 600;
+      color: var(--silver-600);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      outline: 1px solid rgba(145, 157, 173, 0.34);
+      background: var(--btn-silver-bg);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--btn-silver-sheen);
+      transition: all 0.24s var(--ease-out-expo);
+    }
+
+    .nav-pill:hover {
+      background: linear-gradient(160deg, #ffffff 0%, #f3f6fa 52%, #e2e8f0 100%);
+      outline-color: rgba(93, 104, 120, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .nav-pill.primary-metal {
+      background: var(--btn-titanium-bg);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.24);
+      outline-color: rgba(20, 24, 31, 0.65);
+      box-shadow: var(--btn-titanium-sheen);
+    }
+
+    .nav-pill.primary-metal:hover {
+      background: var(--btn-titanium-hover);
+      color: #ffffff;
+    }
+
+    /* ============================================================
+       HERO STAGE (CENTERED INITIALLY -> GLIDES LEFT ON START)
+       ============================================================ */
+    .hero-stage {
+      min-height: 58vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 34px 0 24px;
+      transition:
+        min-height 0.85s var(--ease-out-expo),
+        padding 0.85s var(--ease-out-expo);
+    }
+
+    .hero-inner {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition:
+        max-width 0.85s var(--ease-out-expo),
+        transform 0.85s var(--ease-out-expo),
+        margin 0.85s var(--ease-out-expo);
+    }
+
+    body.workspace-open .hero-stage {
+      min-height: 0;
+      padding: 4px 0 18px;
+      align-items: flex-start;
+    }
+
+    body.workspace-open .hero-inner {
+      max-width: 100%;
+      margin-left: 0;
+      margin-right: auto;
+      text-align: left;
+      align-items: flex-start;
+      animation: heroGlideLeft 0.82s var(--ease-out-expo) both;
+    }
+
+    @keyframes heroGlideLeft {
+      0% { transform: translateX(14%) scale(1.03); opacity: 0.72; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--metal-surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      box-shadow: var(--ambient-elevation);
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--titanium-700);
+      margin-bottom: 18px;
+    }
+
+    .kicker-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #ffffff 0%, #98a4b3 55%, #37404d 100%);
+      box-shadow: 0 0 0 2.5px rgba(135, 147, 163, 0.25);
+    }
+
+    .hero-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: clamp(2.35rem, 5vw, 3.85rem);
+      letter-spacing: -0.045em;
+      line-height: 1.06;
+      color: var(--ink-primary);
+      margin-bottom: 16px;
+      transition: font-size 0.72s var(--ease-out-expo), margin 0.72s var(--ease-out-expo);
+    }
+
+    /* Liquid Chrome Metallic Text Sheen */
+    .hero-title span.metal-accent {
+      background: linear-gradient(
+        125deg,
+        #151920 0%,
+        #5a6676 34%,
+        #8e9baa 50%,
+        #2d3541 68%,
+        #6e7b8c 100%
+      );
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    body.workspace-open .hero-title {
+      font-size: clamp(1.65rem, 2.65vw, 2.3rem);
+      margin-bottom: 8px;
+      line-height: 1.1;
+    }
+
+    .hero-desc {
+      font-size: clamp(0.98rem, 1.28vw, 1.08rem);
+      color: var(--ink-secondary);
+      max-width: 670px;
+      margin-bottom: 28px;
+      font-weight: 500;
+      transition: all 0.72s var(--ease-out-expo);
+    }
+
+    body.workspace-open .hero-desc {
+      font-size: 0.91rem;
+      max-width: 780px;
+      margin-bottom: 14px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    body.workspace-open .hero-actions {
+      justify-content: flex-start;
+    }
+
+    .btn-pill {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: all 0.28s var(--ease-out-expo);
+    }
+
+    /* Subtle Metallic Light Sweep on Hover */
+    .btn-pill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        transparent 25%,
+        rgba(255, 255, 255, 0.28) 50%,
+        transparent 75%
+      );
+      transform: translateX(-120%);
+      transition: transform 0.65s var(--ease-out-expo);
+      pointer-events: none;
+    }
+
+    .btn-pill:hover::after {
+      transform: translateX(120%);
+    }
+
+    .btn-metal-primary {
+      background: var(--btn-titanium-bg);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      outline: 1px solid rgba(20, 24, 31, 0.72);
+      box-shadow: var(--btn-titanium-sheen);
+    }
+
+    .btn-metal-primary:hover {
+      background: var(--btn-titanium-hover);
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.52),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.5),
+        0 12px 26px rgba(20, 24, 31, 0.22);
+    }
+
+    .btn-metal-light {
+      background: var(--btn-silver-bg);
+      color: var(--ink-primary);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      box-shadow: var(--btn-silver-sheen);
+    }
+
+    .btn-metal-light:hover {
+      background: linear-gradient(160deg, #ffffff 0%, #f3f6fa 52%, #e3e9f1 100%);
+      transform: translateY(-2px);
+      box-shadow: var(--ambient-elevation-hover);
+    }
+
+    .btn-sm {
+      padding: 9px 18px;
+      font-size: 0.82rem;
+    }
+
+    body.workspace-open #btnStartHero { display: none; }
+    #btnBackHero { display: none; }
+    body.workspace-open #btnBackHero { display: inline-flex; }
+
+    /* ============================================================
+       CORE WORKSPACE LAYOUT (STRUCTURE 100% UNCHANGED)
+       ============================================================ */
+    .workspace-wrapper {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transform: translate(-36px, 44px);
+      pointer-events: none;
+      transition:
+        opacity 0.78s var(--ease-out-expo),
+        transform 0.88s var(--ease-out-expo),
+        max-height 0.9s var(--ease-out-expo);
+    }
+
+    body.workspace-open .workspace-wrapper {
+      max-height: 3600px;
+      overflow: visible;
+      opacity: 1;
+      transform: translate(0, 0);
+      pointer-events: auto;
+      margin-bottom: 30px;
+    }
+
+    .workspace-aligned-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 37%) minmax(0, 63%);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .right-stacked-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Sculpted Brushed-Silver Glass Panel (NO 2D Borders / NO 2D Shadows) */
+    .metal-card {
+      position: relative;
+      background: var(--metal-surface);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      border-radius: 22px;
+      box-shadow: var(--ambient-elevation);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Delicate Top Chrome Specular Glint */
+    .metal-card::before,
+    .curve-guide-full::before,
+    .nav-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 8%;
+      right: 8%;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.98) 50%,
+        transparent 100%
+      );
+      pointer-events: none;
+    }
+
+    .metal-card.input-full-height {
+      height: 100%;
+    }
+
+    .stagger-panel {
+      opacity: 0;
+      transform: translate(-22px, 28px);
+      transition: opacity 0.72s var(--ease-out-expo), transform 0.8s var(--ease-out-expo);
+    }
+
+    body.workspace-open .stagger-panel {
+      opacity: 1;
+      transform: translate(0, 0);
+    }
+
+    body.workspace-open .stagger-1 { transition-delay: 0.06s; }
+    body.workspace-open .stagger-2 { transition-delay: 0.14s; }
+    body.workspace-open .stagger-3 { transition-delay: 0.22s; }
+    body.workspace-open .stagger-4 { transition-delay: 0.28s; }
+
+    .panel-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(145, 157, 173, 0.26);
+    }
+
+    .panel-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .panel-sub {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .metal-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(160deg, #ffffff 0%, #e4e9f0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid rgba(145, 157, 173, 0.34);
+      box-shadow: inset 0 1px 0 #ffffff;
+      color: var(--titanium-700);
+      white-space: nowrap;
+    }
+
+    /* Input Panel Styling */
+    .preset-section-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--silver-600);
+      margin-bottom: 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .preset-btn {
+      padding: 9px 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid rgba(145, 157, 173, 0.36);
+      background: var(--btn-silver-bg);
+      box-shadow: var(--btn-silver-sheen);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      cursor: pointer;
+      transition: all 0.22s var(--ease-out-expo);
+    }
+
+    .preset-btn:hover {
+      background: var(--btn-titanium-bg);
+      border-color: rgba(255, 255, 255, 0.22);
+      outline-color: rgba(20, 24, 31, 0.65);
+      box-shadow: var(--btn-titanium-sheen);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .inputs-vertical-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--ink-primary);
+    }
+
+    .field-unit {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      color: var(--titanium-700);
+      background: linear-gradient(180deg, #f6f8fb 0%, #e4e9f0 100%);
+      border: 1px solid rgba(154, 166, 182, 0.36);
+      padding: 1px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Recessed Machined Aluminum Input Well */
+    .field-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(154, 166, 182, 0.42);
+      background: linear-gradient(180deg, rgba(244, 247, 251, 0.94) 0%, rgba(255, 255, 255, 0.98) 100%);
+      box-shadow:
+        inset 0 2px 4px rgba(58, 67, 80, 0.08),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.95);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .field-input:focus {
+      border-color: var(--titanium-700);
+      background: #ffffff;
+      box-shadow:
+        inset 0 1px 3px rgba(58, 67, 80, 0.06),
+        0 0 0 3.5px rgba(135, 147, 163, 0.24);
+    }
+
+    .input-meta-note {
+      margin-top: auto;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--metal-recessed);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      outline: 1px solid rgba(145, 157, 173, 0.28);
+      box-shadow: inset 0 1px 2px rgba(72, 84, 98, 0.07);
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .alert-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .alert-error {
+      background: rgba(254, 242, 242, 0.92);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .alert-warn {
+      background: rgba(255, 247, 237, 0.92);
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+    }
+
+    /* Right Panel 1: Chart Card */
+    .chart-card {
+      flex: 1;
+    }
+
+    .chart-canvas-box {
+      position: relative;
+      width: 100%;
+      height: 315px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 248, 251, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid rgba(145, 157, 173, 0.3);
+      box-shadow: inset 0 2px 6px rgba(58, 67, 80, 0.05);
+      border-radius: 15px;
+      padding: 10px 12px;
+    }
+
+    /* Right Panel 2: Combined Heat Treatment Prediction + 3 Grade Recommendations */
+    .results-split-grid {
+      display: grid;
+      grid-template-columns: minmax(210px, 42%) minmax(0, 58%);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .ht-result-box {
+      border-radius: 16px;
+      padding: 18px;
+      background: linear-gradient(
+        150deg,
+        rgba(247, 249, 252, 0.92) 0%,
+        rgba(227, 233, 241, 0.84) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      outline: 1px solid rgba(145, 157, 173, 0.34);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.98),
+        inset 0 -1px 2px rgba(105, 118, 134, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .ht-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.69rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--silver-600);
+    }
+
+    .ht-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #151920 0%, #4b5666 55%, #1d232c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .ht-desc-short {
+      font-size: 0.8rem;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    .grades-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .grade-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(238, 242, 247, 0.86) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      outline: 1px solid rgba(145, 157, 173, 0.3);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      transition: all 0.22s var(--ease-out-expo);
+    }
+
+    .grade-row:hover {
+      background: linear-gradient(155deg, #ffffff 0%, #e7ecf3 100%);
+      outline-color: rgba(93, 104, 120, 0.45);
+      transform: translateX(2px);
+    }
+
+    .grade-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--ink-primary);
+    }
+
+    .grade-ht {
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+    }
+
+    .grade-nums {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--titanium-700);
+      text-align: right;
+    }
+
+    /* Full-Width Curve Guide Rectangle (Clean 3D Silver Module, No 2D Bars) */
+    .curve-guide-full {
+      position: relative;
+      grid-column: 1 / -1;
+      width: 100%;
+      background: var(--metal-surface);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      border-radius: 20px;
+      box-shadow: var(--ambient-elevation);
+      padding: 18px 22px;
+      overflow: hidden;
+    }
+
+    .curve-guide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 13px;
+    }
+
+    .curve-guide-heading {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .curve-guide-toggle {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      background: var(--btn-silver-bg);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid rgba(145, 157, 173, 0.36);
+      box-shadow: var(--btn-silver-sheen);
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: all 0.22s var(--ease-out-expo);
+    }
+
+    .curve-guide-toggle:hover {
+      background: var(--btn-titanium-bg);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.2);
+      outline-color: rgba(20, 24, 31, 0.65);
+    }
+
+    .guide-summary-cols {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .guide-mini-card {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(237, 241, 246, 0.84) 100%);
+      border-radius: 14px;
+      padding: 13px 15px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      outline: 1px solid rgba(145, 157, 173, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    .guide-mini-card strong {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-primary);
+      font-size: 0.83rem;
+      margin-bottom: 4px;
+    }
+
+    /* Subtle 3D Metallic Bead Indicator Matching Chart Zone */
+    .guide-mini-card strong::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 30% 30%, #6ee7b7, var(--chart-emerald));
+      box-shadow: 0 0 0 2.5px rgba(5, 150, 105, 0.16);
+    }
+
+    .guide-mini-card.g-plastic strong::before {
+      background: radial-gradient(circle at 30% 30%, #93c5fd, var(--chart-blue));
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.16);
+    }
+
+    .guide-mini-card.g-necking strong::before {
+      background: radial-gradient(circle at 30% 30%, #fdba74, var(--chart-orange));
+      box-shadow: 0 0 0 2.5px rgba(234, 88, 12, 0.16);
+    }
+
+    .guide-points-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(145, 157, 173, 0.26);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.79rem;
+      color: var(--ink-secondary);
+    }
+
+    .guide-expanded-body {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(145, 157, 173, 0.26);
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+      line-height: 1.62;
+    }
+
+    .guide-expanded-body.open {
+      display: block;
+    }
+
+    /* ============================================================
+       4 EQUAL BOTTOM NAVIGATION CARDS (SEAMLESS BRUSHED SILVER)
+       ============================================================ */
+    .bottom-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: auto;
+      padding-top: 22px;
+    }
+
+    .nav-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--metal-surface);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      border-radius: 20px;
+      box-shadow: var(--ambient-elevation);
+      padding: 20px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink-primary);
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.28s var(--ease-out-expo);
+    }
+
+    .nav-card:hover {
+      transform: translateY(-4px);
+      background: var(--metal-surface-hover);
+      outline-color: rgba(93, 104, 120, 0.45);
+      box-shadow: var(--ambient-elevation-hover);
+    }
+
+    .nav-card-idx {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--silver-600);
+      letter-spacing: 0.06em;
+    }
+
+    .nav-card h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.03rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-top: 3px;
+    }
+
+    .nav-card p {
+      font-size: 0.8rem;
+      color: var(--ink-secondary);
+      line-height: 1.52;
+      margin-top: 5px;
+    }
+
+    .nav-card-link {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--titanium-800);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    /* ============================================================
+       SUBTLE PAGE FOOTER CREDIT
+       ============================================================ */
+    .site-footer-credit {
+      margin-top: 24px;
+      padding: 15px 22px;
+      border-radius: 18px;
+      background: var(--metal-surface);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      box-shadow: var(--ambient-elevation);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.79rem;
+      color: var(--ink-secondary);
+    }
+
+    .uni-highlight {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    /* ============================================================
+       MODAL OVERLAY WINDOWS (SCULPTED PLATINUM GLASS)
+       ============================================================ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 25, 33, 0.42);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      animation: fadeOverlay 0.24s ease;
+    }
+
+    .modal-overlay.sub-modal {
+      z-index: 80;
+      background: rgba(16, 20, 27, 0.52);
+    }
+
+    @keyframes fadeOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-window {
+      width: 100%;
+      max-width: 980px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(155deg, #fbfcfd 0%, #eff2f6 55%, #e6ebf2 100%);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      outline: 1px solid rgba(145, 157, 173, 0.42);
+      border-radius: 24px;
+      box-shadow:
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.98),
+        0 28px 64px rgba(18, 24, 33, 0.28);
+      padding: 28px 30px;
+      animation: popWindow 0.32s var(--ease-out-expo);
+    }
+
+    .modal-window.compact-window {
+      max-width: 780px;
+    }
+
+    @keyframes popWindow {
+      from { opacity: 0; transform: translateY(16px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(145, 157, 173, 0.3);
+      margin-bottom: 20px;
+      position: sticky;
+      top: -28px;
+      background: rgba(247, 249, 252, 0.92);
+      backdrop-filter: blur(14px);
+      z-index: 4;
+      margin-top: -28px;
+      padding-top: 24px;
+    }
+
+    .modal-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--silver-600);
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.46rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.22;
+      color: var(--ink-primary);
+    }
+
+    .close-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid rgba(145, 157, 173, 0.38);
+      background: var(--btn-silver-bg);
+      box-shadow: var(--btn-silver-sheen);
+      font-weight: 700;
+      font-size: 0.81rem;
+      cursor: pointer;
+      color: var(--ink-primary);
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .close-btn:hover {
+      background: var(--btn-titanium-bg);
+      border-color: rgba(255, 255, 255, 0.2);
+      outline-color: rgba(20, 24, 31, 0.65);
+      color: #ffffff;
+    }
+
+    /* Document Sections inside Modals */
+    .doc-section {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(242, 245, 249, 0.86) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      outline: 1px solid rgba(145, 157, 173, 0.28);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.98);
+    }
+
+    .doc-section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 11px;
+      color: var(--ink-primary);
+    }
+
+    .doc-sub-heading {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin: 15px 0 8px;
+      color: var(--ink-primary);
+    }
+
+    .doc-text {
+      font-size: 0.89rem;
+      color: var(--ink-secondary);
+      margin-bottom: 10px;
+    }
+
+    .doc-list {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+    }
+
+    .doc-list strong {
+      color: var(--ink-primary);
+    }
+
+    /* ============================================================
+       ORIGINAL FLOWCHART EMBED CONTAINER (NO RECREATION)
+       ============================================================ */
+    .flowchart-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .flowchart-open-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: #ffffff;
+      background: var(--btn-titanium-bg);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: var(--btn-titanium-sheen);
+      transition: all 0.2s;
+    }
+
+    .flowchart-open-link:hover {
+      background: var(--btn-titanium-hover);
+      transform: translateY(-1px);
+    }
+
+    .flowchart-original-frame {
+      width: 100%;
+      border-radius: 15px;
+      overflow: hidden;
+      border: 1px solid rgba(145, 157, 173, 0.34);
+      background: #ffffff;
+    }
+
+    .flowchart-pdf-embed {
+      width: 100%;
+      height: 540px;
+      border: none;
+      display: block;
+    }
+
+    .flowchart-img-fallback {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .flowchart-missing-note {
+      padding: 28px 20px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      background: var(--source-surface-bg);
+    }
+
+    /* ============================================================
+       DEVELOPER PANEL (METALICS + SUBTLE BRUSHED SILVER SURFACE)
+       ============================================================ */
+    .developer-panel-subtle {
+      background: var(--source-surface-bg);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid var(--source-surface-border);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      padding: 18px 20px;
+      color: var(--ink-primary);
+    }
+
+    .dev-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .dev-kicker-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--silver-600);
+    }
+
+    .dev-group-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .dev-uni-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: linear-gradient(160deg, #ffffff 0%, #e7ecf2 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid rgba(145, 157, 173, 0.34);
+      color: var(--titanium-700);
+    }
+
+    .dev-short-desc {
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      line-height: 1.56;
+      margin-bottom: 14px;
+    }
+
+    .dev-members-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .dev-member-card {
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(238, 242, 247, 0.85) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      outline: 1px solid rgba(145, 157, 173, 0.28);
+      text-align: center;
+    }
+
+    .dev-member-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.3;
+    }
+
+    .dev-member-nim {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
+      color: var(--silver-600);
+      margin-top: 3px;
+    }
+
+    /* ============================================================
+       LANDASAN TEORI STANDALONE MODAL (2 CLICKABLE RECTANGLES)
+       ============================================================ */
+    .theory-two-boxes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .theory-click-box {
+      background: var(--metal-surface);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: all 0.26s var(--ease-out-expo);
+      box-shadow: var(--ambient-elevation);
+    }
+
+    .theory-click-box:hover {
+      transform: translateY(-3px);
+      background: var(--metal-surface-hover);
+      outline-color: rgba(93, 104, 120, 0.45);
+      box-shadow: var(--ambient-elevation-hover);
+    }
+
+    .theory-box-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--silver-600);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .theory-box-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.42;
+    }
+
+    .theory-box-cta {
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--titanium-800);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ============================================================
+       HEAT TREATMENT PANEL & EDITORIAL SOURCE FOOTER BOX
+       ============================================================ */
+    .ht-intro-card {
+      background: var(--source-surface-bg);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      outline: 1px solid var(--source-surface-border);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.96);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .ht-cards-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .ht-detail-card {
+      background: var(--metal-surface);
+      border: 1px solid var(--rim-border);
+      outline: 1px solid var(--rim-outer);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--ambient-elevation);
+    }
+
+    .ht-step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--silver-600);
+      letter-spacing: 0.08em;
+    }
+
+    .ht-step-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 2px 0 8px;
+      color: var(--ink-primary);
+    }
+
+    .ht-step-body {
+      font-size: 0.87rem;
+      color: var(--ink-secondary);
+      line-height: 1.62;
+    }
+
+    /* Shared Source Footer Box Style (Matched by Developer Panel) */
+    .source-footer-box {
+      background: var(--source-surface-bg);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid var(--source-surface-border);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.96);
+      border-radius: 18px;
+      padding: 16px 20px;
+    }
+
+    .source-footer-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--silver-600);
+      margin-bottom: 9px;
+    }
+
+    .source-citation-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-size: 0.94rem;
+      color: var(--ink-primary);
+      line-height: 1.5;
+    }
+
+    .inline-source-tag {
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+      padding-top: 9px;
+      border-top: 1px solid rgba(145, 157, 173, 0.26);
+    }
+
+    .formula-badge {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: var(--btn-titanium-bg);
+      color: #f8fafc;
+      padding: 5px 13px;
+      border-radius: 9px;
+      margin: 6px 0 8px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .source-link {
+      color: var(--titanium-700);
+      word-break: break-all;
+      font-family: 'JetBrains Mono', monospace;
+      font-style: normal;
+      font-size: 0.77rem;
+    }
+
+    /* Tutorial Wizard */
+    .wiz-progress {
+      display: flex;
+      gap: 6px;
+      margin: 10px 0 18px;
+    }
+
+    .wiz-bar {
+      flex: 1;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--silver-300);
+    }
+
+    .wiz-bar.done {
+      background: linear-gradient(90deg, #5c6777, #1f252e);
+    }
+
+    .wiz-pane { display: none; }
+    .wiz-pane.active { display: block; }
+
+    .wiz-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 22px;
+      gap: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--btn-titanium-bg);
+      color: #f8fafc;
+      padding: 12px 18px;
+      border-radius: 15px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow: var(--btn-titanium-sheen);
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: all 0.28s ease;
+      z-index: 95;
+      max-width: 390px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 980px) {
+      .workspace-aligned-grid,
+      .results-split-grid,
+      .guide-summary-cols,
+      .theory-two-boxes,
+      .ht-cards-2x2,
+      .dev-members-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bottom-cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .topbar { border-radius: 22px; }
+      .bottom-cards-grid { grid-template-columns: 1fr; }
+      .modal-window { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D SCULPTED LIQUID CHROME & BRUSHED SILVER BACKGROUND -->
+  <div class="bg-chrome-sculpture" id="sculptureLayer" aria-hidden="true">
+    <svg class="chrome-svg" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Studio Specular Light Pools -->
+        <radialGradient id="studioGlowA" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+          <stop offset="55%" stop-color="#e5ebf2" stop-opacity="0.34" />
+          <stop offset="100%" stop-color="#dfe5ed" stop-opacity="0" />
+        </radialGradient>
+
+        <radialGradient id="studioGlowB" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#c3cddb" stop-opacity="0.46" />
+          <stop offset="65%" stop-color="#dbe2ec" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#e4e8ee" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- Realistic Multi-Stop Liquid Chrome Reflection Gradient -->
+        <linearGradient id="chromeBandMain" x1="8%" y1="12%" x2="92%" y2="88%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="18%" stop-color="#cfd6e0" />
+          <stop offset="36%" stop-color="#7c8797" />
+          <stop offset="50%" stop-color="#f7f9fc" />
+          <stop offset="68%" stop-color="#9ca7b7" />
+          <stop offset="84%" stop-color="#dde3ec" />
+          <stop offset="100%" stop-color="#ffffff" />
+        </linearGradient>
+
+        <linearGradient id="chromeBandSecondary" x1="90%" y1="10%" x2="10%" y2="90%">
+          <stop offset="0%" stop-color="#f8fafc" />
+          <stop offset="28%" stop-color="#a8b3c2" />
+          <stop offset="52%" stop-color="#697485" />
+          <stop offset="74%" stop-color="#e9eef5" />
+          <stop offset="100%" stop-color="#bac4d2" />
+        </linearGradient>
+
+        <!-- 3D Polished Chrome Sphere (Fresnel Rim + Specular Core) -->
+        <radialGradient id="chromeSphereLarge" cx="32%" cy="28%" r="68%" fx="28%" fy="24%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="18%" stop-color="#f1f5f9" />
+          <stop offset="44%" stop-color="#c3ccd8" />
+          <stop offset="68%" stop-color="#7d899a" />
+          <stop offset="86%" stop-color="#b9c3d1" />
+          <stop offset="100%" stop-color="#f4f7fb" />
+        </radialGradient>
+
+        <radialGradient id="chromeSphereSmall" cx="30%" cy="26%" r="70%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="25%" stop-color="#e4eaf2" />
+          <stop offset="58%" stop-color="#8b96a6" />
+          <stop offset="85%" stop-color="#c7d0dc" />
+          <stop offset="100%" stop-color="#ffffff" />
+        </radialGradient>
+
+        <!-- Milled Brushed Ring Hairline -->
+        <linearGradient id="orbitHairline" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+          <stop offset="50%" stop-color="#7b8696" stop-opacity="0.45" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0.88" />
+        </linearGradient>
+
+        <!-- Soft Studio Ambient Diffusion -->
+        <filter id="studioAmbient" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="18" result="blur" />
+          <feOffset dx="0" dy="18" result="offsetBlur" />
+          <feComponentTransfer>
+            <feFuncA type="linear" slope="0.16" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      <!-- Studio Lighting Atmosphere -->
+      <circle cx="320" cy="240" r="320" fill="url(#studioGlowA)" />
+      <circle cx="1140" cy="260" r="290" fill="url(#studioGlowB)" />
+      <circle cx="960" cy="700" r="280" fill="url(#studioGlowA)" opacity="0.7" />
+
+      <!-- Precision Milled Outer Orbital Rings -->
+      <ellipse
+        cx="720" cy="450" rx="540" ry="205"
+        transform="rotate(-14 720 450)"
+        stroke="url(#orbitHairline)" stroke-width="1.5" opacity="0.65"
+      />
+      <ellipse
+        cx="720" cy="450" rx="450" ry="155"
+        transform="rotate(16 720 450)"
+        stroke="url(#orbitHairline)" stroke-width="1.2" stroke-dasharray="4 8" opacity="0.55"
+      />
+
+      <!-- Sculpted 3D Liquid Chrome Ribbon Arc (Main Sweeping Form) -->
+      <g filter="url(#studioAmbient)">
+        <path
+          d="M 110 595 C 250 320, 480 155, 755 215 C 1020 272, 1135 535, 1345 360"
+          stroke="url(#chromeBandMain)"
+          stroke-width="44"
+          stroke-linecap="round"
+          opacity="0.72"
+        />
+        <!-- Crisp Specular Highlight Ridge Along Chrome Arc -->
+        <path
+          d="M 118 585 C 258 310, 486 146, 758 205 C 1020 262, 1136 522, 1340 350"
+          stroke="#ffffff"
+          stroke-width="4"
+          stroke-linecap="round"
+          opacity="0.86"
+        />
+
+        <!-- Intersecting Brushed Silver Sculpted Loop -->
+        <ellipse
+          cx="730" cy="455" rx="315" ry="128"
+          transform="rotate(-24 730 455)"
+          stroke="url(#chromeBandSecondary)"
+          stroke-width="24"
+          opacity="0.68"
+        />
+        <ellipse
+          cx="730" cy="452" rx="315" ry="128"
+          transform="rotate(-24 730 455)"
+          stroke="#ffffff"
+          stroke-width="2"
+          opacity="0.82"
+        />
+      </g>
+
+      <!-- Floating 3D Polished Chrome Spheres -->
+      <g filter="url(#studioAmbient)">
+        <!-- Primary Metallic Sphere (Upper Right) -->
+        <circle cx="1095" cy="250" r="88" fill="url(#chromeSphereLarge)" opacity="0.9" />
+        <ellipse cx="1064" cy="214" rx="22" ry="11" transform="rotate(-32 1064 214)" fill="#ffffff" opacity="0.82" />
+
+        <!-- Secondary Metallic Sphere (Lower Left) -->
+        <circle cx="290" cy="610" r="64" fill="url(#chromeSphereLarge)" opacity="0.86" />
+        <ellipse cx="268" cy="584" rx="16" ry="8" transform="rotate(-30 268 584)" fill="#ffffff" opacity="0.8" />
+
+        <!-- Small Precision Chrome Bearing Spheres -->
+        <circle cx="430" cy="258" r="24" fill="url(#chromeSphereSmall)" opacity="0.92" />
+        <circle cx="975" cy="615" r="32" fill="url(#chromeSphereSmall)" opacity="0.88" />
+        <circle cx="1215" cy="490" r="16" fill="url(#chromeSphereSmall)" opacity="0.82" />
+      </g>
+    </svg>
+  </div>
+
+  <div class="page-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">
+          <div class="brand-mark-grid">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="brand-text-wrap">
+          <span class="brand-name">Material Classification System</span>
+          <span class="brand-uni">METALics &middot; Universitas Pendidikan Indonesia</span>
+        </div>
+      </div>
+
+      <nav class="topbar-nav">
+        <button type="button" class="nav-pill" onclick="openModal('aboutModal')">About This Project</button>
+        <button type="button" class="nav-pill" onclick="openModal('heatModal')">Informasi Heat Treatment</button>
+        <button type="button" class="nav-pill" onclick="openModal('theoryModal')">Landasan Teori</button>
+        <button type="button" class="nav-pill" onclick="openTutorialModal()">Tutorial</button>
+        <button type="button" class="nav-pill primary-metal" onclick="launchDesktopGUI()">Buka GUI Desktop (.exe)</button>
+      </nav>
+    </header>
+
+    <!-- HERO SECTION (Starts Centered -> Glides Smoothly Left on Start) -->
+    <section class="hero-stage" id="heroStage">
+      <div class="hero-inner" id="heroInner">
+        <div class="hero-kicker">
+          <span class="kicker-dot"></span>
+          <span>Machine Learning  &middot; Kelompok METALics UPI</span>
+        </div>
+
+        <h1 class="hero-title">
+          Metal <span class="metal-accent">Heat-Treatment</span> &amp; Grade Predictor
+        </h1>
+
+        <p class="hero-desc">
+          Prediksi kondisi heat treatment, temukan padanan grade baja standar internasional terdekat, dan visualisasikan kurva tegangan-regangan logam dalam hitungan detik.
+        </p>
+
+        <div class="hero-actions">
+          <button type="button" class="btn-pill btn-metal-primary" id="btnStartHero" onclick="startWorkspace()">
+            Start &nbsp;&rarr;
+          </button>
+          <button type="button" class="btn-pill btn-metal-light btn-sm" id="btnBackHero" onclick="resetToLanding()">
+            &larr; Tampilan Awal
+          </button>
+          <button type="button" class="btn-pill btn-metal-light" onclick="openTutorialModal()">
+            Tutorial Penggunaan
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         CORE INTERACTIVE WORKSPACE
+         Left: Input Panel (aligned top-to-bottom with 2 stacked right panels)
+         Right Top: Stress-Strain Curve
+         Right Bottom: Heat Treatment Prediction + 3 Grade Recommendations
+         Bottom Full-Width: Panduan Membaca Kurva Stress-Strain
+         ========================================================================= -->
+    <section class="workspace-wrapper" id="workspaceWrapper" aria-label="Aplikasi Prediksi Metal Heat Treatment & Grade">
+      <div class="workspace-aligned-grid">
+        <!-- LEFT COLUMN: PANEL INPUT (SEJAJAR PENUH DENGAN 2 PANEL DI KANAN) -->
+        <div class="metal-card input-full-height stagger-panel stagger-1">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="panel-title">Input Parameter Mekanik</h2>
+              <p class="panel-sub">Masukkan 4 nilai uji tarik atau pilih preset</p>
+            </div>
+            <span class="metal-badge">4 FITUR</span>
+          </div>
+
+          <div class="preset-section-label">Preset Baja Cepat</div>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn" onclick="applyPreset('annealed')">Annealed</button>
+            <button type="button" class="preset-btn" onclick="applyPreset('normalized')">Normalized</button>
+            <button type="button" class="preset-btn" onclick="applyPreset('quenched')">Quenched</button>
+          </div>
+
+          <form id="predictForm" onsubmit="runPrediction(event)" style="display: flex; flex-direction: column; flex: 1;">
+            <div class="inputs-vertical-stack">
+              <div class="field-group">
+                <label class="field-label" for="inputSu">
+                  <span>Ultimate Tensile Strength (S<sub>u</sub>)</span>
+                  <span class="field-unit">MPa</span>
+                </label>
+                <input class="field-input" id="inputSu" type="number" step="any" value="650" required />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="inputSy">
+                  <span>Yield Strength (S<sub>y</sub>)</span>
+                  <span class="field-unit">MPa</span>
+                </label>
+                <input class="field-input" id="inputSy" type="number" step="any" value="450" required />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="inputE">
+                  <span>Modulus Young (E)</span>
+                  <span class="field-unit">MPa</span>
+                </label>
+                <input class="field-input" id="inputE" type="number" step="any" value="207000" required />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="inputRo">
+                  <span>Massa Jenis (&rho;)</span>
+                  <span class="field-unit">kg/m&sup3;</span>
+                </label>
+                <input class="field-input" id="inputRo" type="number" step="any" value="7860" required />
+              </div>
+            </div>
+
+            <div class="input-meta-note">
+              <strong>Validasi Fisika Aktif:</strong> Seluruh parameter harus bernilai positif (&gt; 0) dan <strong>S<sub>y</sub> &le; S<sub>u</sub></strong>. Gunakan titik (<code>.</code>) untuk angka desimal.
+            </div>
+
+            <button type="submit" class="btn-pill btn-metal-primary" style="width: 100%;">
+              Prediksi &amp; Plot Kurva
+            </button>
+          </form>
+
+          <div class="alert-banner alert-error" id="errorBanner"></div>
+          <div class="alert-banner alert-warn" id="anomalyBanner">
+            Peringatan Anomali: Kombinasi input berada cukup jauh dari rentang sifat logam standar pada dataset.
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: 2 PANEL BERTUMPUK (KURVA + HASIL PREDIKSI & REKOMENDASI) -->
+        <div class="right-stacked-col">
+          <!-- RIGHT PANEL 1 (ATAS): KURVA STRESS-STRAIN -->
+          <div class="metal-card chart-card stagger-panel stagger-2">
+            <div class="panel-header-row">
+              <div>
+                <h2 class="panel-title">Estimasi Kurva Tegangan-Regangan (&sigma; &ndash; &varepsilon;)</h2>
+                <p class="panel-sub">Menampilkan 3 zona utama serta 2 titik penting (S<sub>y</sub> &amp; S<sub>u</sub>) sesuai GUI</p>
+              </div>
+              <span class="metal-badge">STRESS-STRAIN</span>
+            </div>
+            <div class="chart-canvas-box">
+              <canvas id="stressStrainChart"></canvas>
+            </div>
+          </div>
+
+          <!-- RIGHT PANEL 2 (BAWAH): PREDIKSI HEAT TREATMENT & 3 REKOMENDASI GRADE -->
+          <div class="metal-card stagger-panel stagger-3">
+            <div class="panel-header-row">
+              <div>
+                <h2 class="panel-title">Prediksi Heat Treatment &amp; Rekomendasi Grade Terdekat</h2>
+                <p class="panel-sub">Random Forest Classifier &amp; Nearest Neighbors (Euclidean + StandardScaler)</p>
+              </div>
+              <span class="metal-badge">HYBRID ML</span>
+            </div>
+
+            <div class="results-split-grid">
+              <!-- Hasil Prediksi Heat Treatment -->
+              <div class="ht-result-box">
+                <span class="ht-kicker">Kategori Heat Treatment</span>
+                <div class="ht-value" id="resHeatTreatment">Normalized</div>
+                <p class="ht-desc-short" id="resHtDesc">
+                  Pendinginan di udara terbuka menghasilkan struktur perlit halus (fine pearlite) dengan kekuatan dan keuletan seimbang.
+                </p>
+              </div>
+
+              <!-- 3 Rekomendasi Grade Standar Terdekat -->
+              <div class="grades-list" id="gradesList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM FULL-WIDTH PANEL (UJUNG KIRI KE UJUNG KANAN): PANDUAN KURVA -->
+        <div class="curve-guide-full stagger-panel stagger-4">
+          <div class="curve-guide-top">
+            <span class="curve-guide-heading">Panduan Membaca Kurva Stress-Strain</span>
+            <button type="button" class="curve-guide-toggle" id="btnToggleGuide" onclick="toggleFullCurveGuide()">
+              Lihat Penjelasan Lengkap &darr;
+            </button>
+          </div>
+
+          <div class="guide-summary-cols">
+            <div class="guide-mini-card">
+              <strong>1. Garis Tegak Lurus &mdash; Elastis</strong>
+              Material masih dapat kembali ke bentuk semula ketika beban dilepaskan; kemiringan garis menunjukkan Modulus Young (E).
+            </div>
+            <div class="guide-mini-card g-plastic">
+              <strong>2. Garis Melengkung &mdash; Plastis</strong>
+              Material mengalami perubahan bentuk permanen dan tegangan terus meningkat setelah melewati S<sub>y</sub> hingga mencapai S<sub>u</sub>.
+            </div>
+            <div class="guide-mini-card g-necking">
+              <strong>3. Oranye Putus-Putus &mdash; Necking</strong>
+              Tegangan teknik menurun setelah mencapai nilai maksimum (S<sub>u</sub>) akibat penyempitan lokal hingga material mengalami patah.
+            </div>
+          </div>
+
+          <div class="guide-points-bar">
+            <span><strong>Keterangan Titik Penting:</strong> <strong>S<sub>y</sub> (Yield Strength)</strong> = Batas awal terjadinya deformasi permanen &nbsp;|&nbsp; <strong>S<sub>u</sub> (Ultimate Tensile Strength)</strong> = Tegangan maksimum yang dapat dicapai material.</span>
+          </div>
+
+          <div class="guide-expanded-body" id="curveGuideExpanded">
+            <p style="margin-bottom: 8px;">
+              Kurva Stress-Strain menggambarkan hubungan antara tegangan (<em>stress</em>) dan regangan (<em>strain</em>) pada material ketika diberikan gaya tarik. Kurva ini terbagi menjadi tiga bagian utama:
+            </p>
+            <ol style="padding-left: 18px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;">
+              <li><strong>Daerah Elastis (garis awal yang naik hampir tegak lurus):</strong> Pada bagian ini, material masih dapat kembali ke bentuk semula ketika beban dilepaskan. Kemiringan garis menunjukkan nilai Modulus Young (E), yang menggambarkan tingkat kekakuan material.</li>
+              <li><strong>Daerah Plastis/Strain Hardening (garis melengkung):</strong> Ditunjukkan oleh garis melengkung yang terus meningkat setelah melewati titik Yield Strength (S<sub>y</sub>). Pada tahap ini, material mulai mengalami perubahan bentuk permanen. Tegangan terus meningkat hingga mencapai titik tertinggi, yaitu Ultimate Tensile Strength (S<sub>u</sub>).</li>
+              <li><strong>Daerah Necking hingga Patah (garis putus-putus):</strong> Ditunjukkan oleh garis putus-putus yang menurun setelah mencapai titik tertinggi kurva (S<sub>u</sub>). Pada tahap ini, material mengalami penyempitan pada bagian tertentu (<em>necking</em>) hingga akhirnya mengalami patah.</li>
+            </ol>
+            <p style="margin-bottom: 6px;">
+              Dengan memahami ketiga bagian tersebut, pengguna dapat mengetahui karakteristik mekanik material berdasarkan responsnya terhadap gaya tarik.
+            </p>
+            <p style="font-style: italic; color: var(--ink-muted);">
+              <strong>Catatan:</strong> Kurva merupakan estimasi berdasarkan parameter mekanik material dan digunakan sebagai ilustrasi perilaku material terhadap pembebanan tarik.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 EQUAL NAVIGATION CARDS -->
+    <section class="bottom-cards-grid" aria-label="Menu Informasi Utama">
+      <button type="button" class="nav-card" onclick="openModal('aboutModal')">
+        <div>
+          <span class="nav-card-idx">01 / DOKUMENTASI</span>
+          <h3>About This Project</h3>
+          <p>Latar belakang proyek, metode Hybrid ML, flowchart asli pengerjaan sistem, dan informasi tim pengembang METALics.</p>
+        </div>
+        <span class="nav-card-link">Buka Jendela &rarr;</span>
+      </button>
+
+      <button type="button" class="nav-card" onclick="openModal('heatModal')">
+        <div>
+          <span class="nav-card-idx">02 / METALURGI</span>
+          <h3>Informasi Heat Treatment</h3>
+          <p>Penjelasan ilmiah perlakuan panas logam: Annealing, Normalizing, Quenching, dan Tempering beserta sumber rujukan.</p>
+        </div>
+        <span class="nav-card-link">Buka Jendela &rarr;</span>
+      </button>
+
+      <button type="button" class="nav-card" onclick="openModal('theoryModal')">
+        <div>
+          <span class="nav-card-idx">03 / REFERENSI ILMIAH</span>
+          <h3>Landasan Teori</h3>
+          <p>Dasar teori ilmu material Buku Callister serta konsep Materials Informatics sebagai fondasi prediksi Machine Learning.</p>
+        </div>
+        <span class="nav-card-link">Buka Landasan Teori &rarr;</span>
+      </button>
+
+      <button type="button" class="nav-card" onclick="launchDesktopGUI()">
+        <div>
+          <span class="nav-card-idx">04 / DESKTOP APP</span>
+          <h3>Akses Desktop GUI (.exe)</h3>
+          <p>Jalankan langsung aplikasi desktop Python (Tkinter &amp; Matplotlib) untuk simulasi lokal pada perangkat Anda.</p>
+        </div>
+        <span class="nav-card-link">Luncurkan Aplikasi &rarr;</span>
+      </button>
+    </section>
+
+    <!-- SUBTLE PAGE CREDIT BAR -->
+    <footer class="site-footer-credit">
+      <span><span class="uni-highlight">Kelompok METALics &middot; Universitas Pendidikan Indonesia</span> &mdash; Proyek Akhir Algoritma &amp; Pemrograman 2026</span>
+      <span>Az-Zahra Cahaya Mentari &middot; Dinantya Quiniko &middot; Khaerunnisa Rachman</span>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 1: ABOUT THIS PROJECT (LATAR BELAKANG + FLOWCHART ASLI + DEVELOPER METALICS)
+       ========================================================================= -->
+  <div class="modal-overlay" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker">Material Classification System &middot; Universitas Pendidikan Indonesia</div>
+          <h2 class="modal-title" id="aboutModalTitle">About This Project: Material Classification System (Metal Heat-Treatment &amp; Grade Predictor)</h2>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('aboutModal')">Tutup &times;</button>
+      </div>
+
+      <!-- 1. LATAR BELAKANG & METODE -->
+      <div class="doc-section">
+        <h3 class="doc-section-title">Latar Belakang</h3>
+        <p class="doc-text">
+          Dalam dunia teknik mesin dan metalurgi, mengetahui riwayat perlakuan panas (<em>heat treatment</em>) serta standar <em>grade</em> logam sangat krusial untuk <em>quality control</em>, memprediksi batas aman komponen, hingga investigasi kegagalan material. Namun, identifikasi konvensional umumnya membutuhkan uji metalografi di bawah mikroskop yang memakan waktu dan biaya yang tidak sedikit, atau pencarian manual pada tabel referensi standar industri.
+        </p>
+        <p class="doc-text">
+          Proyek <strong>Material Classification System</strong> dikembangkan sebagai aplikasi desktop interaktif berbasis Python (Tkinter &amp; Matplotlib) untuk menjembatani masalah <em>quality control</em>, memprediksi batas aman komponen, hingga investigasi kegagalan bahan material logam. Hal ini bisa dicek dengan identifikasi konvensional yang tidak mudah dan murah, sehingga aplikasi ini hadir agar pengguna memprediksi jenis perlakuan panas logam, mendapatkan rekomendasi standar <em>grade</em> industri, serta memvisualisasikan kurva tegangan-regangan (&sigma; &ndash; &varepsilon;) secara instan hanya dari empat parameter uji tarik dasar: <em>Tensile Strength</em> (S<sub>u</sub>), <em>Yield Strength</em> (S<sub>y</sub>), <em>Modulus Young</em> (E), dan densitas (&rho;).
+        </p>
+
+        <h3 class="doc-sub-heading">Metode Algoritma &amp; Jenis Machine Learning</h3>
+        <p class="doc-text">
+          Sistem ini dirancang menggunakan pendekatan <strong>Hybrid Machine Learning</strong> yang menggabungkan dua paradigma pembelajaran mesin beserta validasi berbasis aturan fisika:
+        </p>
+        <ul class="doc-list">
+          <li><strong>Supervised Learning (Classification) &mdash; Random Forest Classifier:</strong> Digunakan untuk mengklasifikasikan kategori proses perlakuan panas (<em>Annealed</em>, <em>Normalized</em>, atau <em>Quenched &amp; Tempered</em>) berdasarkan pola data sifat mekanik yang telah berlabel.</li>
+          <li><strong>Unsupervised / Instance-Based Learning (Similarity Search) &mdash; Nearest Neighbors:</strong> Digunakan untuk mencocokkan profil input pengguna dengan basis data guna merekomendasikan 3 <em>grade</em> material standar industri terdekat (seperti AISI/SAE, DIN, dan GOST) berdasarkan perhitungan jarak <em>Euclidean</em>.</li>
+          <li><strong>Feature Scaling &amp; Physics Rule-Based Validation:</strong> Menggunakan <em>StandardScaler</em> untuk menyetarakan skala antar-parameter fisis sebelum perhitungan jarak, serta logika percabangan (<em>if-else</em>) di sisi antarmuka untuk memvalidasi batasan fisis (seperti mencegah nilai S<sub>y</sub> &gt; S<sub>u</sub>) dan mendeteksi anomali input.</li>
+        </ul>
+
+        <h3 class="doc-sub-heading">Alasan Pemilihan Pendekatan &amp; Algoritma</h3>
+        <ul class="doc-list">
+          <li><strong>Menangkap Hubungan Non-Linear Antar-Variabel:</strong> Dalam fisika material, perubahan struktur mikro dan ukuran butir kristal memengaruhi keempat parameter (S<sub>u</sub>, S<sub>y</sub>, E, &rho;) secara simultan, sehingga aturan statis <em>if-else</em> manual akan terlalu kaku dan rentan tumpang tindih pada batas nilai antar-kategori.</li>
+          <li><strong>Tahan Terhadap Variasi &amp; Noise Data Industri:</strong> Dengan melatih 200 pohon keputusan (<em>decision trees</em>) pada 1.544 data material empiris, <em>Random Forest</em> mampu melakukan <em>voting</em> untuk menghasilkan prediksi yang stabil meskipun terdapat irisan nilai mekanik antar-jenis logam yang berbeda.</li>
+          <li><strong>Presisi Pencarian Kemiripan Multi-Dimensi:</strong> Kombinasi <em>Nearest Neighbors</em> dan <em>StandardScaler</em> memastikan parameter bernilai ratusan ribu (seperti Modulus Young) tidak mendominasi parameter bernilai ratusan (S<sub>u</sub> dan S<sub>y</sub>), sehingga rekomendasi <em>grade</em> material tetap akurat secara proporsional.</li>
+          <li><strong>Skalabilitas Tinggi:</strong> Model dapat dengan mudah dilatih ulang jika di masa depan ditambahkan dataset logam baru (seperti paduan aluminium atau titanium) tanpa perlu merombak struktur logika kode aplikasi.</li>
+        </ul>
+      </div>
+
+      <!-- 2. FLOWCHART ORIGINAL (EMBED LANGSUNG FILE FLOWCHART.PDF ASLI) -->
+      <div class="doc-section">
+        <div class="flowchart-header-bar">
+          <div>
+            <h3 class="doc-section-title" style="margin-bottom: 2px;">Diagram Alir Pengembangan Proyek (Flowchart)</h3>
+            <p class="panel-sub">Menampilkan dokumen flowchart asli tim pengembang</p>
+          </div>
+          <a id="flowchartFullLink" class="flowchart-open-link" href="/static/Flowchart.pdf" target="_blank" rel="noopener noreferrer">
+            Buka Layar Penuh &nearr;
+          </a>
+        </div>
+
+        <div class="flowchart-original-frame">
+          <object
+            id="flowchartPdfObject"
+            data="/static/Flowchart.pdf#view=FitH&navpanes=0"
+            type="application/pdf"
+            class="flowchart-pdf-embed"
+          >
+            <img
+              id="flowchartImgFallback"
+              src="/static/Flowchart.png"
+              alt="Flowchart Original Proyek Material Classification System"
+              class="flowchart-img-fallback"
+              onerror="this.style.display='none'; document.getElementById('flowchartMissingNote').style.display='block';"
+            />
+            <div id="flowchartMissingNote" class="flowchart-missing-note" style="display: none;">
+              <p style="margin-bottom: 6px;"><strong>File Flowchart asli belum terpasang di folder <code>static/</code>.</strong></p>
+              <p>Salin file <code>Flowchart.pdf</code> (atau ekspor <code>Flowchart.png</code>) ke dalam folder <code>static/Flowchart.pdf</code> lalu muat ulang halaman.</p>
+            </div>
+          </object>
+        </div>
+      </div>
+
+      <!-- 3. PANEL DEVELOPER (METALICS + DESKRIPSI SINGKAT + BACKGROUND SAMA SEPERTI SUMBER LANDASAN TEORI) -->
+      <div class="developer-panel-subtle">
+        <div class="dev-header-row">
+          <div>
+            <div class="dev-kicker-label">Developer &middot; Tim Pengembang</div>
+            <div class="dev-group-name">METALics</div>
+          </div>
+          <span class="dev-uni-pill">Universitas Pendidikan Indonesia &middot; Alpro 2026</span>
+        </div>
+
+        <p class="dev-short-desc">
+          Kelompok pengembang proyek akhir mata kuliah Algoritma &amp; Pemrograman yang merancang aplikasi <strong>Material Classification System</strong> berbasis <em>Hybrid Machine Learning</em> dan visualisasi interaktif untuk mempercepat identifikasi perlakuan panas serta pencarian rekomendasi <em>grade</em> standar logam.
+        </p>
+
+        <div class="dev-members-grid">
+          <div class="dev-member-card">
+            <div class="dev-member-name">Az-Zahra Cahaya Mentari</div>
+            <div class="dev-member-nim">NIM 2606215</div>
+          </div>
+          <div class="dev-member-card">
+            <div class="dev-member-name">Dinantya Quiniko</div>
+            <div class="dev-member-nim">NIM 2607760</div>
+          </div>
+          <div class="dev-member-card">
+            <div class="dev-member-name">Khaerunnisa Rachman</div>
+            <div class="dev-member-nim">NIM 2603358</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: LANDASAN TEORI (KHUSUS LANDASAN TEORI SAJA — TANPA FLOWCHART)
+       ========================================================================= -->
+  <div class="modal-overlay" id="theoryModal" role="dialog" aria-modal="true" aria-labelledby="theoryModalTitle">
+    <div class="modal-window compact-window">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker">Referensi Ilmiah &middot; Fisika Material &amp; Machine Learning</div>
+          <h2 class="modal-title" id="theoryModalTitle">Landasan Teori</h2>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('theoryModal')">Tutup &times;</button>
+      </div>
+
+      <div class="doc-section" style="margin-bottom: 0;">
+        <p class="doc-text">
+          Pilih salah satu dari dua panel di bawah ini untuk membaca penjelasan rinci mengenai landasan teori ilmu material dan <em>materials informatics</em> yang mendasari pengembangan aplikasi ini:
+        </p>
+
+        <div class="theory-two-boxes">
+          <button type="button" class="theory-click-box" onclick="openTheoryDetail('callister')">
+            <div>
+              <div class="theory-box-tag">Landasan Teori 01 &middot; Ilmu Material</div>
+              <div class="theory-box-title">
+                Prediksi grade logam berdasarkan empat parameter logam yaitu yield strength, ultimate tensile strength, modulus young, dan massa jenis
+              </div>
+            </div>
+            <span class="theory-box-cta">Klik untuk membaca penjelasan &rarr;</span>
+          </button>
+
+          <button type="button" class="theory-click-box" onclick="openTheoryDetail('informatics')">
+            <div>
+              <div class="theory-box-tag">Landasan Teori 02 &middot; Materials Informatics</div>
+              <div class="theory-box-title">
+                Machine learning mampu untuk memprediksi grade standar logam
+              </div>
+            </div>
+            <span class="theory-box-cta">Klik untuk membaca penjelasan &rarr;</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       SUB-MODAL: DETAIL LANDASAN TEORI
+       ========================================================================= -->
+  <div class="modal-overlay sub-modal" id="theoryDetailModal" role="dialog" aria-modal="true" aria-labelledby="theoryDetailTitle">
+    <div class="modal-window compact-window">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker" id="theoryDetailKicker">Landasan Teori</div>
+          <h2 class="modal-title" id="theoryDetailTitle" style="font-size: 1.25rem;"></h2>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('theoryDetailModal')">Kembali &times;</button>
+      </div>
+      <div id="theoryDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: INFORMASI HEAT TREATMENT
+       ========================================================================= -->
+  <div class="modal-overlay" id="heatModal" role="dialog" aria-modal="true" aria-labelledby="heatModalTitle">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker">Metalurgi &amp; Struktur Mikro</div>
+          <h2 class="modal-title" id="heatModalTitle">Informasi Heat Treatment</h2>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('heatModal')">Tutup &times;</button>
+      </div>
+
+      <div class="ht-intro-card">
+        <div class="ht-step-num">PENGANTAR</div>
+        <h3 class="ht-step-title">HEAT TREATMENT</h3>
+        <p class="ht-step-body">
+          <em>Heat treatment</em> atau perlakuan panas merupakan proses pemanasan dan pendinginan logam yang bertujuan mengubah struktur mikro serta mempengaruhi sifat mekanik material. Perubahan tersebut dapat menghasilkan karakteristik material yang berbeda, seperti kekerasan, kekuatan, dan ketangguhan. Hasil perlakuan panas dipengaruhi oleh kondisi proses yang diterapkan pada material.
+        </p>
+      </div>
+
+      <div class="ht-cards-2x2">
+        <div class="ht-detail-card">
+          <div>
+            <div class="ht-step-num">01.</div>
+            <h3 class="ht-step-title">ANNEALING</h3>
+            <p class="ht-step-body">
+              Annealing merupakan proses perlakuan panas yang dilakukan dengan memanaskan baja hingga temperatur tertentu, kemudian mendinginkannya secara perlahan di dalam tungku. Pada baja AISI 1045, proses pendinginan yang lambat menghasilkan struktur perlit yang lebih kasar (<em>coarse pearlite</em>). Perubahan struktur mikro ini berkaitan dengan penurunan tingkat kekerasan material.
+            </p>
+          </div>
+          <div class="inline-source-tag">Yánez et al. (2020)</div>
+        </div>
+
+        <div class="ht-detail-card">
+          <div>
+            <div class="ht-step-num">02.</div>
+            <h3 class="ht-step-title">NORMALIZING</h3>
+            <p class="ht-step-body">
+              Normalizing merupakan proses perlakuan panas dengan memanaskan baja hingga temperatur tertentu, kemudian mendinginkannya di udara terbuka. Pada baja AISI 1045, pendinginan udara menghasilkan struktur perlit yang lebih halus (<em>fine pearlite</em>) dibandingkan proses annealing. Perbedaan struktur mikro tersebut juga berkaitan dengan perbedaan tingkat kekerasan material.
+            </p>
+          </div>
+          <div class="inline-source-tag">Yánez et al. (2020)</div>
+        </div>
+
+        <div class="ht-detail-card">
+          <div>
+            <div class="ht-step-num">03.</div>
+            <h3 class="ht-step-title">QUENCHING</h3>
+            <p class="ht-step-body">
+              Quenching merupakan proses perlakuan panas yang dilakukan dengan memanaskan baja hingga temperatur austenisasi, kemudian mendinginkannya secara cepat. Proses ini dapat menghasilkan perubahan struktur mikro yang berpengaruh terhadap sifat mekanik baja, termasuk kekerasan dan ketangguhannya. Pada penelitian baja berkekuatan tinggi, kondisi quenching menjadi salah satu faktor yang mempengaruhi karakteristik akhir material.
+            </p>
+          </div>
+          <div class="inline-source-tag">Zhang et al. (2022)</div>
+        </div>
+
+        <div class="ht-detail-card">
+          <div>
+            <div class="ht-step-num">04.</div>
+            <h3 class="ht-step-title">TEMPERING</h3>
+            <p class="ht-step-body">
+              Tempering merupakan proses perlakuan panas yang dilakukan setelah quenching, dengan memanaskan kembali baja yang telah mengalami pengerasan pada temperatur tertentu. Proses ini menyebabkan perubahan pada struktur mikro dan memengaruhi sifat mekanik material. Penelitian pada baja berkekuatan tinggi menunjukkan bahwa kombinasi proses quenching dan tempering berperan dalam menentukan karakteristik seperti kekuatan, kekerasan, dan ketangguhan baja.
+            </p>
+          </div>
+          <div class="inline-source-tag">Zhang et al. (2022)</div>
+        </div>
+      </div>
+
+      <div class="source-footer-box">
+        <div class="source-footer-label">Daftar Sumber Referensi</div>
+        <ul class="source-citation-list">
+          <li>&bull; <strong>Heat Treatment (Umum):</strong> Di Schino &amp; Testani (2021) &mdash; Heat Treatment of Steels.</li>
+          <li>&bull; <strong>Annealing &amp; Normalizing:</strong> Yánez et al. (2020) &mdash; Annealing and Normalizing of AISI 1045 Steel: A Lamellae Analysis.</li>
+          <li>&bull; <strong>Quenching &amp; Tempering:</strong> Zhang et al. (2022) &mdash; Effects of Quenching and Tempering Heat Treatment Processing on the Microstructure and Properties of High-Strength Hull Steel.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 4: TUTORIAL PENGGUNAAN (4 LANGKAH)
+       ========================================================================= -->
+  <div class="modal-overlay" id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutorialModalTitle">
+    <div class="modal-window compact-window">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker">User Guide</div>
+          <h2 class="modal-title" id="tutorialModalTitle" style="font-size: 1.3rem;">Tutorial Penggunaan Aplikasi</h2>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('tutorialModal')">Tutup &times;</button>
+      </div>
+
+      <div class="wiz-progress">
+        <div class="wiz-bar done" id="wb1"></div>
+        <div class="wiz-bar" id="wb2"></div>
+        <div class="wiz-bar" id="wb3"></div>
+        <div class="wiz-bar" id="wb4"></div>
+      </div>
+
+      <div class="wiz-pane active" id="wp1">
+        <h3 class="doc-sub-heading" style="margin-top: 0;">1. Masuk ke Aplikasi Inti</h3>
+        <p class="doc-text">
+          Klik tombol <strong>Start &rarr;</strong> pada tampilan awal. Judul web akan bertransisi halus ke sisi kiri dan ruang kerja aplikasi prediksi akan muncul dengan tata letak sejajar antara panel input, grafik kurva, serta hasil prediksi. Anda juga dapat membuka aplikasi desktop secara langsung melalui tombol <strong>Buka GUI Desktop (.exe)</strong>.
+        </p>
+      </div>
+
+      <div class="wiz-pane" id="wp2">
+        <h3 class="doc-sub-heading" style="margin-top: 0;">2. Isi Parameter Uji Tarik atau Pilih Preset</h3>
+        <p class="doc-text">
+          Masukkan 4 angka positif (gunakan tanda titik <code>.</code> untuk desimal): <strong>S<sub>u</sub></strong> (MPa), <strong>S<sub>y</sub></strong> (MPa), <strong>Modulus Young E</strong> (MPa), dan <strong>Massa Jenis &rho;</strong> (kg/m&sup3;). Gunakan tombol preset <em>Annealed</em>, <em>Normalized</em>, atau <em>Quenched</em> untuk pengujian cepat.
+        </p>
+      </div>
+
+      <div class="wiz-pane" id="wp3">
+        <h3 class="doc-sub-heading" style="margin-top: 0;">3. Jalankan Prediksi &amp; Lihat 3 Grade Terdekat</h3>
+        <p class="doc-text">
+          Klik <strong>Prediksi &amp; Plot Kurva</strong>. Model <em>Random Forest</em> memprediksi kondisi <em>heat treatment</em>, sedangkan <em>Nearest Neighbors</em> menampilkan 3 padanan <em>grade</em> standar internasional terdekat beserta nilai S<sub>u</sub> dan S<sub>y</sub> referensinya.
+        </p>
+      </div>
+
+      <div class="wiz-pane" id="wp4">
+        <h3 class="doc-sub-heading" style="margin-top: 0;">4. Analisis Kurva Stress-Strain &amp; Panduan</h3>
+        <p class="doc-text">
+          Amati kurva tiga zona beserta 2 titik penting (<strong>S<sub>y</sub></strong> dan <strong>S<sub>u</sub></strong>) yang ditandai langsung pada grafik, lalu baca panel penuh <strong>Panduan Membaca Kurva Stress-Strain</strong> di bagian bawah. Sistem otomatis memvalidasi agar seluruh nilai &gt; 0 dan S<sub>y</sub> &le; S<sub>u</sub>.
+        </p>
+      </div>
+
+      <div class="wiz-footer">
+        <button type="button" class="btn-pill btn-metal-light btn-sm" id="btnWizPrev" onclick="stepWizard(-1)" disabled>&larr; Sebelumnya</button>
+        <span style="font-size: 0.8rem; font-weight: 600; color: var(--ink-muted);" id="wizLabel">Langkah 1 / 4</span>
+        <button type="button" class="btn-pill btn-metal-primary btn-sm" id="btnWizNext" onclick="stepWizard(1)">Lanjut &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    // Adjust Flowchart path automatically if opened locally via file://
+    (function initFlowchartPath() {
+      if (window.location.protocol === 'file:') {
+        const obj = document.getElementById('flowchartPdfObject');
+        const img = document.getElementById('flowchartImgFallback');
+        const link = document.getElementById('flowchartFullLink');
+        if (obj) obj.setAttribute('data', '../static/Flowchart.pdf#view=FitH&navpanes=0');
+        if (img) img.setAttribute('src', '../static/Flowchart.png');
+        if (link) link.setAttribute('href', '../static/Flowchart.pdf');
+      }
+    })();
+
+    // Subtle Parallax on 3D Chrome Sculpture
+    document.addEventListener('mousemove', (e) => {
+      const layer = document.getElementById('sculptureLayer');
+      if (!layer || document.body.classList.contains('workspace-open')) return;
+      const dx = (e.clientX / window.innerWidth - 0.5) * 18;
+      const dy = (e.clientY / window.innerHeight - 0.5) * 14;
+      layer.style.transform = `translate(${dx}px, ${dy}px)`;
+    });
+
+    // =========================================================================
+    // LANDASAN TEORI CONTENT
+    // =========================================================================
+    const THEORY_CONTENT = {
+      callister: {
+        kicker: 'Landasan Teori 01 · Ilmu Material (Callister & Rethwisch, 2018)',
+        title: 'Prediksi grade logam berdasarkan empat parameter logam yaitu yield strength, ultimate tensile strength, modulus young, dan massa jenis',
+        html: `
+          <div class="doc-section">
+            <p class="doc-text">
+              Secara garis besar, buku ini membahas dasar-dasar ilmu material, terutama karakteristik dan sifat mekanik logam. Buku ini menjelaskan konsep tegangan, regangan, modulus elastisitas, kekuatan tarik, serta hubungan antara struktur material dan sifat mekaniknya.
+            </p>
+            <p class="doc-text">
+              Pembahasan tersebut relevan dengan pengembangan web aplikasi kami yang berfungsi untuk menganalisis parameter mekanik logam, memprediksi grade material, dan menampilkan estimasi kurva tegangan-regangan (<em>stress-strain curve</em>). Lalu, buku ini juga membahas proses <em>heat treatment</em> dan transformasi fasa pada logam sebagai dasar teori untuk memahami bagaimana proses pengolahan dapat mempengaruhi struktur mikro dan sifat mekanik material.
+            </p>
+
+            <h3 class="doc-sub-heading">Konsep fisika yang kami terapkan berdasarkan Buku Callister:</h3>
+
+            <h4 class="doc-sub-heading">1. Tegangan dan regangan (stress-strain)</h4>
+            <p class="doc-text">
+              Tegangan (<em>stress</em>) merupakan gaya yang bekerja pada suatu luas penampang material, sedangkan regangan (<em>strain</em>) merupakan perbandingan antara perubahan panjang dengan panjang awal material.
+            </p>
+            <div class="formula-badge">&sigma; = F / A &nbsp;&nbsp;|&nbsp;&nbsp; &varepsilon; = &Delta;L / L<sub>0</sub></div>
+            <ul class="doc-list" style="margin-bottom: 10px;">
+              <li><strong>Daerah elastis:</strong> material dapat kembali ke bentuk semula setelah beban dilepaskan.</li>
+              <li><strong>Daerah plastis:</strong> material mengalami perubahan bentuk permanen meskipun beban telah dilepaskan.</li>
+              <li><strong>Yield Strength (S<sub>y</sub>):</strong> batas awal terjadinya deformasi plastis (tegangan ketika material mulai mengalami deformasi plastis).</li>
+              <li><strong>Ultimate Tensile Strength (S<sub>u</sub>):</strong> tegangan tarik maksimum yang dapat dicapai material.</li>
+            </ul>
+
+            <h4 class="doc-sub-heading">2. Modulus Young</h4>
+            <p class="doc-text">
+              Modulus Young (E) merupakan ukuran kekakuan suatu material terhadap deformasi elastis. Nilai ini menunjukkan hubungan antara tegangan dan regangan pada daerah elastis.
+            </p>
+            <div class="formula-badge">E = &sigma; / &varepsilon;</div>
+            <p class="doc-text">
+              Semakin besar nilai Modulus Young, semakin besar tegangan yang diperlukan untuk menghasilkan regangan elastis tertentu. <strong>Penerapan pada web:</strong> Nilai Modulus Young yang dimasukkan oleh pengguna digunakan untuk menggambarkan respons elastis material dan menentukan kemiringan kurva pada daerah elastis.
+            </p>
+
+            <h4 class="doc-sub-heading">3. Klasifikasi dan karakteristik material</h4>
+            <p class="doc-text">
+              Buku Callister juga membahas berbagai sifat mekanik logam, seperti kekuatan, kekerasan, keuletan, dan kekakuan. Sifat-sifat tersebut dapat digunakan untuk membedakan karakteristik antara satu material dengan material lainnya yang berkaitan dengan kemampuan material dalam menerima beban dan mengalami perubahan bentuk. <strong>Penerapan pada web:</strong> Konsep ini mendukung fitur rekomendasi tiga grade material terdekat berdasarkan parameter mekanik yang dimasukkan oleh pengguna.
+            </p>
+
+            <h4 class="doc-sub-heading">4. Heat Treatment dan Transformasi Fasa</h4>
+            <p class="doc-text">
+              Perlakuan panas dapat memengaruhi struktur mikro material sehingga menghasilkan perubahan pada sifat mekaniknya. Beberapa struktur mikro yang dibahas dalam proses transformasi fasa baja antara lain <em>pearlite</em>, <em>bainite</em>, <em>martensite</em>, dan <em>tempered martensite</em>. <strong>Penerapan pada web:</strong> Konsep ini kami gunakan sebagai dasar teori untuk memahami hubungan antara proses pengolahan logam, perubahan struktur mikro, dan sifat mekanik yang dihasilkan serta mendukung bagian informasi <em>heat treatment</em> pada aplikasi.
+            </p>
+          </div>
+
+          <div class="source-footer-box">
+            <div class="source-footer-label">Sumber Referensi</div>
+            <ul class="source-citation-list">
+              <li>Callister, W. D., Jr., &amp; Rethwisch, D. G. (2018). Materials science and engineering: An introduction (10th ed.). John Wiley &amp; Sons.</li>
+              <li><a class="source-link" href="https://share.google/fjllqTGeHxXGgr4kg" target="_blank" rel="noopener noreferrer">https://share.google/fjllqTGeHxXGgr4kg</a></li>
+            </ul>
+          </div>
+        `
+      },
+      informatics: {
+        kicker: 'Landasan Teori 02 · Materials Informatics (Agrawal & Choudhary, 2016)',
+        title: 'Machine learning mampu untuk memprediksi grade standar logam',
+        html: `
+          <div class="doc-section">
+            <p class="doc-text">
+              Pengembangan sistem prediksi pada web kami berlandaskan pada konsep <strong>Materials Informatics</strong> yang dirumuskan dalam jurnal ilmiah oleh Ankit Agrawal dan Alok Choudhary (2016) berjudul <em>"Perspective: Materials informatics and big data: Realization of the 'fourth paradigm' of science in materials science"</em> (APL Materials).
+            </p>
+            <p class="doc-text">
+              Dalam dunia teknik material, pengujian sifat logam secara konvensional di laboratorium sering kali memakan waktu lama dan biaya tinggi. Jurnal ini menjelaskan hadirnya <strong>Paradigma Keempat Sains (Data-Driven Science)</strong>, yaitu pendekatan yang menggabungkan basis data eksperimen material dengan algoritma <em>Machine Learning</em> untuk menemukan pola hubungan tersembunyi secara jauh lebih cepat dan efisien.
+            </p>
+
+            <h3 class="doc-sub-heading">Secara spesifik, sistem kami menerapkan konsep utama dari jurnal tersebut, yaitu:</h3>
+            <ul class="doc-list">
+              <li><strong>1. Pemodelan Hubungan PSPP (Processing-Structure-Property-Performance):</strong> Dalam metalurgi, proses pemrosesan seperti perlakuan panas (<em>heat treatment</em>) memengaruhi struktur mikro dan sifat mekanik logam. Model AI pada web ini dilatih untuk memetakan hubungan tersebut secara matematis dari data sifat mekanik yang Anda masukkan (S<sub>u</sub>, S<sub>y</sub>, E, dan &rho;) guna memprediksi jenis perlakuan panas dan grade logam yang paling sesuai.</li>
+              <li><strong>2. Alur Kerja Penemuan Pengetahuan (Knowledge Discovery Workflow):</strong> Pengolahan dataset material di balik layar web ini mengikuti standar alur kerja ilmiah yang diusulkan dalam jurnal, mulai dari pembersihan data (<em>data preprocessing</em>), pemodelan prediktif (<em>supervised learning</em>), pencarian kemiripan material (<em>nearest-neighbor</em>), hingga validasi akurasi model agar terhindar dari kesalahan prediksi (<em>overfitting</em>).</li>
+            </ul>
+          </div>
+
+          <div class="source-footer-box">
+            <div class="source-footer-label">Sumber Referensi</div>
+            <ul class="source-citation-list">
+              <li>Agrawal, A., &amp; Choudhary, A. (2016). Perspective: Materials informatics and big data: Realization of the "fourth paradigm" of science in materials science. APL Materials.</li>
+              <li><a class="source-link" href="https://share.google/feU2jULOwxaRFMD7v" target="_blank" rel="noopener noreferrer">https://share.google/feU2jULOwxaRFMD7v</a></li>
+            </ul>
+          </div>
+        `
+      }
+    };
+
+    // =========================================================================
+    // PRESETS & FALLBACK MATERIALS
+    // =========================================================================
+    const PRESETS = {
+      annealed: { su: 420, sy: 250, e: 205000, ro: 7850 },
+      normalized: { su: 650, sy: 450, e: 207000, ro: 7860 },
+      quenched: { su: 1150, sy: 980, e: 207000, ro: 7860 }
+    };
+
+    const HT_SUMMARIES = {
+      'Annealed': 'Pendinginan perlahan di dalam tungku menghasilkan struktur coarse pearlite; material paling lunak dan sangat ulet.',
+      'Normalized': 'Pendinginan di udara terbuka menghasilkan struktur fine pearlite yang halus dan seragam dengan kekuatan serta keuletan seimbang.',
+      'Quenched & Tempered': 'Pendinginan cepat diikuti pemanasan kembali (tempering) menghasilkan kekuatan dan ketangguhan tinggi.'
+    };
+
+    const FALLBACK_DB = [
+      { material: 'SAE 1015', std: 'AISI/SAE', su: 385, sy: 245, e: 205000, ro: 7850, ht: 'Annealed' },
+      { material: 'SAE 1020', std: 'AISI/SAE', su: 420, sy: 265, e: 205000, ro: 7850, ht: 'Annealed' },
+      { material: 'DIN C22', std: 'DIN', su: 440, sy: 275, e: 206000, ro: 7850, ht: 'Annealed' },
+      { material: 'DIN C45', std: 'DIN', su: 640, sy: 430, e: 207000, ro: 7860, ht: 'Normalized' },
+      { material: 'DIN X20Cr13', std: 'DIN', su: 660, sy: 460, e: 207000, ro: 7860, ht: 'Normalized' },
+      { material: 'EN S355J2', std: 'EN', su: 610, sy: 410, e: 206000, ro: 7850, ht: 'Normalized' },
+      { material: 'SAE 1045', std: 'AISI/SAE', su: 685, sy: 470, e: 207000, ro: 7860, ht: 'Normalized' },
+      { material: 'SAE 4140', std: 'AISI/SAE', su: 1020, sy: 860, e: 207000, ro: 7860, ht: 'Quenched & Tempered' },
+      { material: 'SAE 1137', std: 'AISI/SAE', su: 1120, sy: 940, e: 207000, ro: 7860, ht: 'Quenched & Tempered' },
+      { material: 'GOST 4543-71', std: 'GOST', su: 1160, sy: 990, e: 207000, ro: 7860, ht: 'Quenched & Tempered' },
+      { material: 'BS 817M40', std: 'BS', su: 1180, sy: 1010, e: 207000, ro: 7860, ht: 'Quenched & Tempered' }
+    ];
+
+    let stressChart = null;
+    let prevCurveData = null;
+    let prevSuValue = null;
+    let hasStartedOnce = false;
+
+    // =========================================================================
+    // WORKSPACE TRANSITION CONTROLS
+    // =========================================================================
+    function startWorkspace() {
+      const layer = document.getElementById('sculptureLayer');
+      if (layer) layer.style.transform = '';
+      document.body.classList.add('workspace-open');
+      if (!hasStartedOnce) {
+        hasStartedOnce = true;
+        setTimeout(() => runPrediction(), 280);
+      }
+    }
+
+    function resetToLanding() {
+      document.body.classList.remove('workspace-open');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applyPreset(name) {
+      const p = PRESETS[name];
+      if (!p) return;
+      document.getElementById('inputSu').value = p.su;
+      document.getElementById('inputSy').value = p.sy;
+      document.getElementById('inputE').value = p.e;
+      document.getElementById('inputRo').value = p.ro;
+      runPrediction();
+    }
+
+    // =========================================================================
+    // STRESS-STRAIN CURVE MATH (MATCHES GUI APP)
+    // =========================================================================
+    function computeCurveMath(su, sy, e) {
+      const eps_y = sy / e;
+      const elastis = [];
+      for (let i = 0; i <= 34; i++) {
+        const x = (eps_y * i) / 34;
+        elastis.push({ x: Number(x.toFixed(5)), y: Number((e * x).toFixed(2)) });
+      }
+
+      const rasio = sy / su;
+      const regangan_plastis = Math.max(0.03, 0.28 * (1.15 - rasio));
+      const eps_u = eps_y + regangan_plastis;
+      const eps_f = eps_u + regangan_plastis * 0.35;
+
+      const plastis = [];
+      for (let i = 0; i <= 59; i++) {
+        const t = i / 59;
+        const x = eps_y + (eps_u - eps_y) * t;
+        const y = sy + (su - sy) * (2 * t - t * t);
+        plastis.push({ x: Number(x.toFixed(5)), y: Number(y.toFixed(2)) });
+      }
+
+      const necking = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24;
+        const x = eps_u + (eps_f - eps_u) * t;
+        const y = su - 0.18 * (su - sy) * (t * t);
+        necking.push({ x: Number(x.toFixed(5)), y: Number(y.toFixed(2)) });
+      }
+
+      return {
+        elastis,
+        plastis,
+        necking,
+        titik_sy: { x: Number(eps_y.toFixed(5)), y: Number(sy.toFixed(2)) },
+        titik_su: { x: Number(eps_u.toFixed(5)), y: Number(su.toFixed(2)) },
+        eps_f: Number(eps_f.toFixed(4))
+      };
+    }
+
+    function predictFallback(su, sy, e, ro) {
+      let ht = 'Normalized';
+      if (su <= 500 && sy <= 335) ht = 'Annealed';
+      else if (su >= 800 && sy >= 620) ht = 'Quenched & Tempered';
+
+      const ranked = FALLBACK_DB.map((m) => {
+        const d = Math.sqrt(
+          Math.pow((su - m.su) / 260, 2) +
+          Math.pow((sy - m.sy) / 240, 2) +
+          Math.pow((e - m.e) / 35000, 2) +
+          Math.pow((ro - m.ro) / 1400, 2)
+        );
+        return { ...m, d };
+      }).sort((a, b) => a.d - b.d);
+
+      return {
+        status: 'success',
+        heat_treatment: ht,
+        anomali: ranked[0].d > 2.5,
+        grades: ranked.slice(0, 3),
+        kurva: computeCurveMath(su, sy, e)
+      };
+    }
+
+    async function runPrediction(event) {
+      if (event) event.preventDefault();
+
+      const su = parseFloat(document.getElementById('inputSu').value);
+      const sy = parseFloat(document.getElementById('inputSy').value);
+      const e = parseFloat(document.getElementById('inputE').value);
+      const ro = parseFloat(document.getElementById('inputRo').value);
+
+      const errBox = document.getElementById('errorBanner');
+      const warnBox = document.getElementById('anomalyBanner');
+      errBox.style.display = 'none';
+      warnBox.style.display = 'none';
+
+      if ([su, sy, e, ro].some((v) => isNaN(v) || v <= 0)) {
+        errBox.textContent = 'Semua parameter (Su, Sy, E, dan Densitas) harus bernilai angka positif lebih dari 0.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      if (sy > su) {
+        errBox.textContent = 'Validasi Fisika: Nilai Yield Strength (Sy) tidak boleh melebihi Ultimate Tensile Strength (Su).';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      let result;
+      try {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ su, sy, e, ro })
+        });
+        if (res.ok) {
+          result = await res.json();
+        } else {
+          const errPayload = await res.json().catch(() => null);
+          if (errPayload && errPayload.message) {
+            errBox.textContent = errPayload.message;
+            errBox.style.display = 'block';
+            return;
+          }
+          result = predictFallback(su, sy, e, ro);
+        }
+      } catch (err) {
+        result = predictFallback(su, sy, e, ro);
+      }
+
+      updateDashboardUI(result, su);
+    }
+
+    function updateDashboardUI(data, suInput) {
+      const htEl = document.getElementById('resHeatTreatment');
+      const descEl = document.getElementById('resHtDesc');
+      const warnBox = document.getElementById('anomalyBanner');
+      const listEl = document.getElementById('gradesList');
+
+      const ht = data.heat_treatment || 'Normalized';
+      htEl.textContent = ht;
+
+      if (ht.toLowerCase().includes('anneal')) {
+        descEl.textContent = HT_SUMMARIES['Annealed'];
+      } else if (ht.toLowerCase().includes('quench')) {
+        descEl.textContent = HT_SUMMARIES['Quenched & Tempered'];
+      } else {
+        descEl.textContent = HT_SUMMARIES['Normalized'];
+      }
+
+      warnBox.style.display = data.anomali ? 'block' : 'none';
+
+      listEl.innerHTML = '';
+      (data.grades || []).slice(0, 3).forEach((g, idx) => {
+        const row = document.createElement('div');
+        row.className = 'grade-row';
+        row.innerHTML = `
+          <div>
+            <div class="grade-title">#${idx + 1} ${g.std ? g.std + ' ' : ''}${g.material}</div>
+            <div class="grade-ht">Perlakuan: ${g.ht || 'Tidak tercatat'}</div>
+          </div>
+          <div class="grade-nums">
+            Su: ${Math.round(g.su)} MPa<br />Sy: ${Math.round(g.sy)} MPa
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      drawGuiStyleChart(data.kurva, suInput);
+    }
+
+    // Custom Chart.js Plugin for GUI-Style 2 Points (Sy & Su) Labels + Dashed Reference Lines
+    const guiPointsAnnotationPlugin = {
+      id: 'guiPointsAnnotation',
+      afterDatasetsDraw(chart) {
+        const pts = chart.options.plugins.guiPointsAnnotation;
+        if (!pts || !pts.sy || !pts.su) return;
+        const { ctx, scales: { x, y }, chartArea } = chart;
+
+        const drawPointTag = (pt, labelText, color, offsetX, offsetY) => {
+          const px = x.getPixelForValue(pt.x);
+          const py = y.getPixelForValue(pt.y);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = color + '66';
+          ctx.lineWidth = 1.2;
+          ctx.moveTo(chartArea.left, py);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.fillStyle = color + '26';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          const textW = ctx.measureText(labelText).width;
+          const padX = 7;
+          const boxW = textW + padX * 2;
+          const boxH = 21;
+          let bx = px + offsetX;
+          let by = py + offsetY;
+
+          if (bx + boxW > chartArea.right - 4) bx = px - boxW - 10;
+          if (by < chartArea.top + 4) by = chartArea.top + 4;
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, boxW, boxH, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, bx + padX, by + boxH / 2);
+          ctx.restore();
+        };
+
+        drawPointTag(pts.sy, `Sy = ${Math.round(pts.sy.y)} MPa`, '#059669', 12, 8);
+        drawPointTag(pts.su, `Su = ${Math.round(pts.su.y)} MPa`, '#dc2626', -46, -30);
+      }
+    };
+
+    function drawGuiStyleChart(kurva, currentSu) {
+      const ctx = document.getElementById('stressStrainChart').getContext('2d');
+      const fullCurve = [...kurva.elastis, ...kurva.plastis.slice(1), ...kurva.necking.slice(1)];
+
+      const datasets = [];
+      if (prevCurveData) {
+        datasets.push({
+          label: `Kurva Sebelumnya (Su = ${prevSuValue} MPa)`,
+          data: prevCurveData,
+          borderColor: 'rgba(120, 132, 148, 0.45)',
+          borderDash: [5, 5],
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.25
+        });
+      }
+
+      // Vivid engineering curve colors preserved
+      datasets.push(
+        {
+          label: 'Elastis (Garis Tegak Lurus)',
+          data: kurva.elastis,
+          borderColor: '#059669',
+          borderWidth: 3.2,
+          pointRadius: 0,
+          tension: 0
+        },
+        {
+          label: 'Plastis / Strain Hardening',
+          data: kurva.plastis,
+          borderColor: '#2563eb',
+          borderWidth: 3.2,
+          pointRadius: 0,
+          tension: 0.3
+        },
+        {
+          label: 'Necking hingga Patah',
+          data: kurva.necking,
+          borderColor: '#ea580c',
+          borderDash: [6, 4],
+          borderWidth: 2.8,
+          pointRadius: 0,
+          tension: 0.3
+        },
+        {
+          label: `Titik 1: Sy (${Math.round(kurva.titik_sy.y)} MPa)`,
+          data: [kurva.titik_sy],
+          borderColor: '#059669',
+          backgroundColor: '#059669',
+          pointRadius: 5,
+          showLine: false
+        },
+        {
+          label: `Titik 2: Su (${Math.round(kurva.titik_su.y)} MPa)`,
+          data: [kurva.titik_su],
+          borderColor: '#dc2626',
+          backgroundColor: '#dc2626',
+          pointRadius: 5,
+          showLine: false
+        }
+      );
+
+      if (stressChart) stressChart.destroy();
+
+      stressChart = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets },
+        plugins: [guiPointsAnnotationPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          showLine: true,
+          animation: { duration: 680, easing: 'easeOutQuart' },
+          plugins: {
+            guiPointsAnnotation: {
+              sy: kurva.titik_sy,
+              su: kurva.titik_su
+            },
+            legend: {
+              position: 'top',
+              labels: {
+                usePointStyle: true,
+                boxWidth: 8,
+                font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.dataset.label}: ε = ${c.parsed.x}, σ = ${c.parsed.y} MPa`
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: 'linear',
+              min: 0,
+              title: {
+                display: true,
+                text: 'Regangan / Strain (ε)',
+                font: { family: 'Space Grotesk', weight: '700', size: 12 }
+              },
+              grid: { color: 'rgba(135, 147, 163, 0.16)' }
+            },
+            y: {
+              min: 0,
+              suggestedMax: Math.ceil((currentSu * 1.2) / 50) * 50,
+              title: {
+                display: true,
+                text: 'Tegangan / Stress (σ, MPa)',
+                font: { family: 'Space Grotesk', weight: '700', size: 12 }
+              },
+              grid: { color: 'rgba(135, 147, 163, 0.16)' }
+            }
+          }
+        }
+      });
+
+      prevCurveData = fullCurve;
+      prevSuValue = Math.round(currentSu);
+    }
+
+    function toggleFullCurveGuide() {
+      const box = document.getElementById('curveGuideExpanded');
+      const btn = document.getElementById('btnToggleGuide');
+      const open = box.classList.toggle('open');
+      btn.textContent = open ? 'Ringkas Keterangan ↑' : 'Lihat Penjelasan Lengkap ↓';
+    }
+
+    // =========================================================================
+    // MODALS, THEORY DETAIL, TUTORIAL WIZARD & GUI LAUNCHER
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      const anyOpen = document.querySelector('.modal-overlay.open');
+      if (!anyOpen) document.body.style.overflow = '';
+    }
+
+    function openTheoryDetail(key) {
+      const item = THEORY_CONTENT[key];
+      if (!item) return;
+      document.getElementById('theoryDetailKicker').textContent = item.kicker;
+      document.getElementById('theoryDetailTitle').textContent = item.title;
+      document.getElementById('theoryDetailBody').innerHTML = item.html;
+      openModal('theoryDetailModal');
+    }
+
+    document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeModal(overlay.id);
+      });
+    });
+
+    // Tutorial Wizard
+    let wizStep = 1;
+    function openTutorialModal() {
+      wizStep = 1;
+      syncWizard();
+      openModal('tutorialModal');
+    }
+
+    function stepWizard(delta) {
+      const next = wizStep + delta;
+      if (next < 1) return;
+      if (next > 4) {
+        closeModal('tutorialModal');
+        startWorkspace();
+        return;
+      }
+      wizStep = next;
+      syncWizard();
+    }
+
+    function syncWizard() {
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`wp${i}`).classList.toggle('active', i === wizStep);
+        document.getElementById(`wb${i}`).classList.toggle('done', i <= wizStep);
+      }
+      document.getElementById('wizLabel').textContent = `Langkah ${wizStep} / 4`;
+      document.getElementById('btnWizPrev').disabled = wizStep === 1;
+      document.getElementById('btnWizNext').textContent = wizStep === 4 ? 'Mulai Prediksi →' : 'Lanjut →';
+    }
+
+    // Desktop GUI Launcher (Connects to Flask /api/launch-gui)
+    async function launchDesktopGUI() {
+      try {
+        const res = await fetch('/api/launch-gui', { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message || 'Membuka aplikasi Desktop GUI (.exe)...');
+      } catch (err) {
+        showToast('Jalankan server Flask lokal (python appweb.py) untuk membuka aplikasi GUI desktop secara langsung.');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+    }
+  </script>
+</body>
+</html>
