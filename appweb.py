@@ -1,7 +1,8 @@
+import platform
+import subprocess
 import os
 import sys
 import math
-import subprocess
 import numpy as np
 import pandas as pd
 import joblib
@@ -340,26 +341,62 @@ def api_materials():
     })
 
 
+@app.route("/api/launch-gui", methods=["POST"])
 @app.route("/launch-gui", methods=["POST"])
 def launch_gui():
-    if not os.path.exists(APPGUI_PATH):
+    """Lokal Windows: otomatis cari dan buka file .exe di folder dist/."""
+    remote = request.remote_addr or ""
+    is_local_windows = (
+        platform.system() == "Windows"
+        and (
+            remote in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+            or remote.startswith("192.168.")
+            or remote.startswith("10.")
+        )
+    )
+
+    if is_local_windows:
+        dist_dir = os.path.join(BASE_DIR, "dist")
+        kandidat_exe = []
+
+        # Otomatis ambil semua file .exe yang ada di dalam folder dist/
+        if os.path.isdir(dist_dir):
+            for nama_file in os.listdir(dist_dir):
+                if nama_file.lower().endswith(".exe"):
+                    kandidat_exe.append(os.path.join(dist_dir, nama_file))
+
+        # Cek juga jika file .exe ditaruh di folder utama
+        for nama_file in os.listdir(BASE_DIR):
+            if nama_file.lower().endswith(".exe"):
+                kandidat_exe.append(os.path.join(BASE_DIR, nama_file))
+
+        if kandidat_exe:
+            path_exe = kandidat_exe[0]
+            try:
+                subprocess.Popen([os.path.abspath(path_exe)], cwd=os.path.dirname(path_exe), shell=False)
+                return jsonify({
+                    "status": "success",
+                    "message": f"Aplikasi Desktop ({os.path.basename(path_exe)}) sedang dibuka. Tunggu 3–5 detik...",
+                })
+            except Exception as ex:
+                return jsonify({"status": "error", "message": f"Gagal membuka .exe: {str(ex)}"}), 500
+
         return jsonify({
             "status": "not_found",
-            "message": "File 'appgui.py' tidak ditemukan di folder proyek yang sama dengan 'app.py'. Pastikan file berada di direktori proyek Anda.",
+            "message": "Tidak ditemukan file .exe di dalam folder dist/.",
         }), 404
 
-    try:
-        subprocess.Popen([sys.executable, APPGUI_PATH], cwd=BASE_DIR)
+    if DESKTOP_GUI_DOWNLOAD_URL:
         return jsonify({
-            "status": "ok",
-            "message": "Aplikasi Desktop GUI (appgui.py) berhasil diluncurkan! Silakan cek jendela/taskbar laptop Anda.",
+            "status": "download",
+            "download_url": DESKTOP_GUI_DOWNLOAD_URL,
+            "message": "Membuka tautan unduhan aplikasi Desktop GUI (.exe) untuk Windows...",
         })
-    except Exception as exc:
-        return jsonify({
-            "status": "error",
-            "message": f"Gagal meluncurkan appgui.py: {str(exc)}",
-        }), 500
 
+    return jsonify({
+        "status": "web_mode",
+        "message": "Anda sedang mengakses versi Web Online. File Desktop GUI (.exe) hanya berjalan lokal di PC Windows.",
+    }), 200
 
 if __name__ == "__main__":
     print("============================================================")
