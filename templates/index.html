@@ -3029,15 +3029,18 @@
     }
 
     // Desktop GUI Launcher (Connects to Flask /api/launch-gui)
-    async function launchDesktopGUI() {
-      try {
-        const res = await fetch('/api/launch-gui', { method: 'POST' });
-        const data = await res.json();
-        showToast(data.message || 'Membuka aplikasi Desktop GUI (.exe)...');
-      } catch (err) {
-        showToast('Jalankan server Flask lokal (python appweb.py) untuk membuka aplikasi GUI desktop secara langsung.');
-      }
+async function launchDesktopGUI() {
+  try {
+    const res = await fetch('/api/launch-gui', { method: 'POST' });
+    const data = await res.json();
+    if (data.status === 'download' && data.download_url) {
+      window.open(data.download_url, '_blank', 'noopener,noreferrer');
     }
+    showToast(data.message || 'Membuka aplikasi Desktop GUI (.exe)...');
+  } catch (err) {
+    showToast('Jalankan server Flask lokal (python appweb.py) untuk membuka aplikasi GUI desktop secara langsung.');
+  }
+}
 
     function showToast(msg) {
       const el = document.getElementById('toastBox');
