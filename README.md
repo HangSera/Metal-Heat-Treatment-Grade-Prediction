@@ -24,5 +24,5 @@ Dengan **fitur utama**, sebagai berikut:
 
 **Tim Pengembang:**
 1. Az-zahra Cahaya Mentari (2606215) [@HangSera]
-2. Dinantya Quiniko (2607760) [@quiniko0]
+2. Dinantya Quiniko (2607760) [@quinikoo]
 3. Khaerunnisa Rachman (2603358) [@run-010106]
