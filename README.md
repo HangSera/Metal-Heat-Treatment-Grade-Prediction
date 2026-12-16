@@ -21,3 +21,8 @@ Dengan **fitur utama**, sebagai berikut:
 * **Klasifikasi Perlakuan Panas (*Heat Treatment*):** Menggunakan algoritma **`RandomForestClassifier` (`n_estimators=200`)** dari `scikit-learn` (ensambel 200 pohon keputusan) untuk memprediksi kategori perlakuan panas secara stabil dan akurat.
 * **Rekomendasi Grade Material:** Menggunakan pencarian kemiripan jarak (*Nearest Neighbors* / *Euclidean Distance*) pada ruang fitur ternormalisasi untuk menemukan 3 standar *grade* logam paling mendekati input pengguna.
 * **Serialisasi Model:** Model terlatih beserta objek *scaler* dan *encoder* disimpan ke dalam berkas **`material_model.joblib`** menggunakan `joblib` untuk inferensi cepat di sisi server web maupun desktop GUI.
+
+**Tim Pengembang:**
+1. Az-zahra Cahaya Mentari (2606215) [@HangSera]
+2. Dinantya Quiniko (2607760) [@quinikoo]
+3. Khaerunnisa Rachman (2603358) [@run-010106]
