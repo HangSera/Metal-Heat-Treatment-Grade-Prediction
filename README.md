@@ -16,7 +16,7 @@ Dengan **fitur utama**, sebagai berikut:
 4. **Machine Learning:** **_Scikit-Learn (RandomForestClassifier, StandardScaler, Dan NearestNeighbors), Pandas, Numpy, dan Joblib_**
 5. **Visualisasi Data:** **_Matplotlib_**
 
-**Arsitektur Machine Learning & Data Procesiing:**
+**Arsitektur Machine Learning & Data Processing:**
 1. **Data Preprocessing & Scaling:** Pembersihan data mentah (*missing values* & duplikasi pada `Materials_Cleaned.csv`), *label encoding* kelas perlakuan panas, pembagian *train-test split*, serta standardisasi fitur numerik menggunakan **`StandardScaler`** (`scikit-learn`).
 * **Klasifikasi Perlakuan Panas (*Heat Treatment*):** Menggunakan algoritma **`RandomForestClassifier` (`n_estimators=200`)** dari `scikit-learn` (ensambel 200 pohon keputusan) untuk memprediksi kategori perlakuan panas secara stabil dan akurat.
 * **Rekomendasi Grade Material:** Menggunakan pencarian kemiripan jarak (*Nearest Neighbors* / *Euclidean Distance*) pada ruang fitur ternormalisasi untuk menemukan 3 standar *grade* logam paling mendekati input pengguna.
