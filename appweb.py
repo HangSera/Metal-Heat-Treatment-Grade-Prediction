@@ -398,6 +398,16 @@ def launch_gui():
         "message": "Anda sedang mengakses versi Web Online. File Desktop GUI (.exe) hanya berjalan lokal di PC Windows.",
     }), 200
 
+@app.route("/api/materials")
+def get_materials():
+    # Baca dataset yang digunakan
+    df = pd.read_csv("Materials_Cleaned.csv")
+    # Ganti nilai kosong (NaN) agar tidak error saat diubah ke JSON
+    df = df.fillna("-")
+    return jsonify({
+        "columns": list(df.columns),
+        "rows": df.to_dict(orient="records")
+    })
 if __name__ == "__main__":
     print("============================================================")
     print("  METAL INSIGHT — Metal Heat Treatment & Grade Predictor")
