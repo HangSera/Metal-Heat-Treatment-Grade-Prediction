@@ -2138,6 +2138,30 @@
       </button>
     </section>
 
+    <!-- Tombol untuk membuka/memuat panel data -->
+<section id="panel-data" style="margin: 24px 0; padding: 20px; border: 1px solid #d0d7de; border-radius: 10px; background: #fff;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <h3 style="margin: 0;">Data Material yang Digunakan</h3>
+    <input
+      type="text"
+      id="search-data"
+      placeholder="Cari material atau grade..."
+      onkeyup="filterTabelData()"
+      style="padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; min-width: 220px;"
+    />
+  </div>
+
+  <!-- Wadah tabel dengan scroll agar rapi -->
+  <div style="overflow-x: auto; max-height: 400px; overflow-y: auto; margin-top: 14px;">
+    <table id="tabel-material" style="width: 100%; border-collapse: collapse; font-size: 14px;">
+      <thead id="tabel-head" style="position: sticky; top: 0; background: #f3f4f6;"></thead>
+      <tbody id="tabel-body">
+        <tr><td style="padding: 12px;">Memuat data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+    
     <!-- SUBTLE PAGE CREDIT BAR -->
     <footer class="site-footer-credit">
       <span><span class="uni-highlight">Kelompok METALics &middot; Universitas Pendidikan Indonesia</span> &mdash; Proyek Akhir Algoritma &amp; Pemrograman 2026</span>
@@ -3050,5 +3074,42 @@ async function launchDesktopGUI() {
       window.__toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
     }
   </script>
+<script>
+  async function loadMaterialsData() {
+    try {
+      const res = await fetch("/api/materials");
+      const data = await res.json();
+
+      const thead = document.getElementById("tabel-head");
+      const tbody = document.getElementById("tabel-body");
+
+      // Buat header tabel otomatis dari nama kolom CSV
+      thead.innerHTML = "<tr>" + data.columns
+        .map(col => `<th style="padding: 10px; border: 1px solid #e5e7eb; text-align: left;">${col}</th>`)
+        .join("") + "</tr>";
+
+      // Isi baris data
+      tbody.innerHTML = data.rows.map(row =>
+        "<tr>" + data.columns
+          .map(col => `<td style="padding: 8px 10px; border: 1px solid #e5e7eb;">${row[col]}</td>`)
+          .join("") + "</tr>"
+      ).join("");
+    } catch (err) {
+      document.getElementById("tabel-body").innerHTML =
+        `<tr><td style="padding: 12px; color: red;">Gagal memuat data: ${err.message}</td></tr>`;
+    }
+  }
+
+  function filterTabelData() {
+    const keyword = document.getElementById("search-data").value.toLowerCase();
+    const rows = document.querySelectorAll("#tabel-body tr");
+    rows.forEach(row => {
+      row.style.display = row.innerText.toLowerCase().includes(keyword) ? "" : "none";
+    });
+  }
+
+  // Panggil otomatis saat halaman dibuka
+  document.addEventListener("DOMContentLoaded", loadMaterialsData);
+</script>
 </body>
 </html>
