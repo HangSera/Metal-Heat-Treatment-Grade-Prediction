@@ -2139,22 +2139,39 @@
     </section>
 
     <!-- Tombol untuk membuka/memuat panel data -->
-<section id="panel-data" style="margin: 24px 0; padding: 20px; border: 1px solid #d0d7de; border-radius: 10px; background: #fff;">
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-    <h3 style="margin: 0;">Data Material yang Digunakan</h3>
+    <section id="panel-data" style="
+  margin-top: 24px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: var(--metal-surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--rim-border);
+  outline: 1px solid var(--rim-outer);
+  box-shadow: var(--ambient-elevation);
+">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <h3 style="margin: 0; font-size: 1.05rem;">Data Material yang Digunakan</h3>
     <input
       type="text"
       id="search-data"
       placeholder="Cari material atau grade..."
       onkeyup="filterTabelData()"
-      style="padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; min-width: 220px;"
+      style="
+        padding: 8px 14px;
+        border: 1px solid var(--rim-border);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.55);
+        backdrop-filter: blur(10px);
+        min-width: 220px;
+        outline: none;
+      "
     />
   </div>
 
-  <!-- Wadah tabel dengan scroll agar rapi -->
-  <div style="overflow-x: auto; max-height: 400px; overflow-y: auto; margin-top: 14px;">
-    <table id="tabel-material" style="width: 100%; border-collapse: collapse; font-size: 14px;">
-      <thead id="tabel-head" style="position: sticky; top: 0; background: #f3f4f6;"></thead>
+  <div style="overflow-x: auto; max-height: 400px; overflow-y: auto; margin-top: 14px; border-radius: 12px; border: 1px solid var(--rim-border);">
+    <table id="tabel-material" style="width: 100%; border-collapse: collapse; font-size: 13.5px;">
+      <thead id="tabel-head" style="position: sticky; top: 0; background: rgba(243, 244, 246, 0.92); backdrop-filter: blur(8px);"></thead>
       <tbody id="tabel-body">
         <tr><td style="padding: 12px;">Memuat data...</td></tr>
       </tbody>
@@ -3076,27 +3093,54 @@ async function launchDesktopGUI() {
   </script>
 <script>
   async function loadMaterialsData() {
+    const thead = document.getElementById("tabel-head");
+    const tbody = document.getElementById("tabel-body");
+
     try {
       const res = await fetch("/api/materials");
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: gagal mengambil /api/materials`);
+      }
+
       const data = await res.json();
 
-      const thead = document.getElementById("tabel-head");
-      const tbody = document.getElementById("tabel-body");
+      // Deteksi otomatis struktur JSON dari backend
+      let columns = [];
+      let rows = [];
 
-      // Buat header tabel otomatis dari nama kolom CSV
-      thead.innerHTML = "<tr>" + data.columns
-        .map(col => `<th style="padding: 10px; border: 1px solid #e5e7eb; text-align: left;">${col}</th>`)
+      if (Array.isArray(data)) {
+        rows = data;
+        columns = rows.length ? Object.keys(rows[0]) : [];
+      } else if (data && Array.isArray(data.rows)) {
+        rows = data.rows;
+        columns = Array.isArray(data.columns) && data.columns.length
+          ? data.columns
+          : (rows.length ? Object.keys(rows[0]) : []);
+      } else if (data && Array.isArray(data.data)) {
+        rows = data.data;
+        columns = rows.length ? Object.keys(rows[0]) : [];
+      } else if (data && data.error) {
+        throw new Error(data.error);
+      } else {
+        throw new Error("Format JSON tidak dikenali: " + Object.keys(data || {}).join(", "));
+      }
+
+      if (!columns.length || !rows.length) {
+        tbody.innerHTML = `<tr><td style="padding: 12px;">Data material kosong.</td></tr>`;
+        return;
+      }
+
+      thead.innerHTML = "<tr>" + columns
+        .map(col => `<th style="padding: 10px 12px; border-bottom: 1px solid var(--rim-border); text-align: left; white-space: nowrap;">${col}</th>`)
         .join("") + "</tr>";
 
-      // Isi baris data
-      tbody.innerHTML = data.rows.map(row =>
-        "<tr>" + data.columns
-          .map(col => `<td style="padding: 8px 10px; border: 1px solid #e5e7eb;">${row[col]}</td>`)
+      tbody.innerHTML = rows.map(row =>
+        "<tr>" + columns
+          .map(col => `<td style="padding: 8px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); white-space: nowrap;">${row[col] ?? "-"}</td>`)
           .join("") + "</tr>"
       ).join("");
     } catch (err) {
-      document.getElementById("tabel-body").innerHTML =
-        `<tr><td style="padding: 12px; color: red;">Gagal memuat data: ${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td style="padding: 12px; color: #b91c1c;">Gagal memuat data: ${err.message}</td></tr>`;
     }
   }
 
@@ -3108,7 +3152,6 @@ async function launchDesktopGUI() {
     });
   }
 
-  // Panggil otomatis saat halaman dibuka
   document.addEventListener("DOMContentLoaded", loadMaterialsData);
 </script>
 </body>
